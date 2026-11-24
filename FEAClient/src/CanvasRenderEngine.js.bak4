@@ -1,0 +1,283 @@
+// src/CanvasRenderEngine.js
+
+function normalizeLayer(layer, index = 0) {
+  return {
+    id: layer?.id ?? `layer-${index}`,
+    name: layer?.name ?? `Layer ${index + 1}`,
+    visible: layer?.visible !== false,
+    locked: layer?.locked === true,
+    order: layer?.order ?? index,
+
+    objects: Array.isArray(layer?.objects)
+      ? layer.objects
+      : []
+  };
+}
+
+function normalizeMesh(mesh = {}) {
+  return {
+    nodes: Array.isArray(mesh.nodes)
+      ? mesh.nodes
+      : [],
+
+    elements: Array.isArray(mesh.elements)
+      ? mesh.elements
+      : [],
+
+    outerBoundary: Array.isArray(
+      mesh.outerBoundary
+    )
+      ? mesh.outerBoundary
+      : [],
+
+    holes: Array.isArray(mesh.holes)
+      ? mesh.holes
+      : []
+  };
+}
+
+function createRenderableObject(object) {
+  return {
+    ...object,
+
+    id: object?.id,
+    type: object?.type,
+
+    visible:
+      object?.visible !== false,
+
+    locked:
+      object?.locked === true,
+
+    mesh: object?.mesh
+      ? normalizeMesh(object.mesh)
+      : null
+  };
+}
+
+function normalizeStage(stage, index) {
+  return {
+    id:
+      stage?.id ??
+      `stage-${index}`,
+
+    name:
+      stage?.name ??
+      `Stage ${index + 1}`,
+
+    visible:
+      stage?.visible !== false,
+
+    layers: (
+      Array.isArray(stage?.layers)
+        ? stage.layers
+        : []
+    )
+      .map(normalizeLayer)
+      .sort(
+        (a, b) =>
+          a.order - b.order
+      )
+      .map(layer => ({
+        ...layer,
+
+        objects:
+          layer.objects.map(
+            createRenderableObject
+          )
+      }))
+  };
+}
+
+export function renderCanvas(
+  project,
+  canvasRecord
+) {
+  const rawCanvasData =
+    canvasRecord?.canvas_data ??
+    canvasRecord?.canvasData ??
+    canvasRecord ??
+    {};
+
+  let canvasData =
+    rawCanvasData;
+
+  if (
+    typeof rawCanvasData ===
+    "string"
+  ) {
+    try {
+      canvasData = JSON.parse(
+        rawCanvasData
+      );
+    } catch (err) {
+      console.error(
+        "Failed to parse canvas data",
+        err
+      );
+
+      canvasData = {};
+    }
+  }
+
+  const defaultStages = [
+    {
+      id: "geometry",
+
+      name: "Geometry",
+
+      layers: [
+        {
+          id: "default",
+          name: "Default",
+          visible: true,
+          objects: []
+        },
+
+        {
+          id: "holes",
+          name: "Holes",
+          visible: true,
+          objects: []
+        }
+      ]
+    },
+
+    {
+      id: "mesh",
+
+      name: "Mesh",
+
+      layers: [
+        {
+          id: "rendered",
+          name: "Rendered",
+          visible: true,
+          objects: []
+        },
+
+        {
+          id: "mesh-holes",
+          name: "Holes",
+          visible: true,
+          objects: []
+        },
+
+        {
+          id: "nodes",
+          name: "Nodes",
+          visible: true,
+          objects: []
+        },
+
+        {
+          id: "elements",
+          name: "Elements",
+          visible: true,
+          objects: []
+        },
+
+        {
+          id: "results",
+          name: "Results",
+          visible: true,
+          objects: []
+        }
+      ]
+    }
+  ];
+
+  const stages =
+    Array.isArray(
+      canvasData?.stages
+    ) &&
+    canvasData.stages.length > 0
+      ? canvasData.stages.map(
+          normalizeStage
+        )
+      : defaultStages.map(
+          normalizeStage
+        );
+
+  // ---------------------------------
+  // Compatibility bridge
+  // Keeps CanvasTooler, PropertiesPanel,
+  // LayersPanel and MasterManager alive
+  // while stages are introduced.
+  // ---------------------------------
+
+  const layers =
+    stages.flatMap(
+      stage =>
+        stage.layers ?? []
+    );
+
+  const nodes =
+    layers.flatMap(
+      layer =>
+        layer.objects ?? []
+    );
+
+  const elements =
+    nodes.filter(
+      object =>
+        object?.type ===
+        "element"
+    );
+
+  return {
+    id:
+      canvasRecord?.id ??
+      canvasData?.id ??
+      null,
+
+    name:
+      canvasRecord?.name ??
+      canvasData?.name ??
+      "Untitled Canvas",
+
+    version:
+      canvasData?.version ??
+      1,
+
+    projectId:
+      canvasRecord?.project_id ??
+      project?.id ??
+      null,
+
+    ownerId:
+      canvasRecord?.owner_id ??
+      null,
+
+    stages,
+
+    // ---- compatibility ----
+    layers,
+    nodes,
+    elements,
+
+    grid: {
+      enabled: true,
+      visible: true,
+      snap: true,
+      size: 20,
+
+      ...(canvasData?.grid ??
+        {})
+    },
+
+    metadata: {
+      createdAt:
+        canvasRecord?.created_at ??
+        canvasData?.createdAt ??
+        null,
+
+      updatedAt:
+        canvasRecord?.updated_at ??
+        canvasData?.updatedAt ??
+        null
+    }
+  };
+}
+
+export default renderCanvas;

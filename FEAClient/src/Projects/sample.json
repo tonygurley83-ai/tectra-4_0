@@ -1,0 +1,78 @@
+{
+  "id": "canvas-001",
+  "name": "Scene A",
+  "version": 1,
+  "stages": [
+    {
+      "id": "stage-text-1",
+      "type": "text",
+      "visible": true,
+      "locked": false,
+
+      "position": { "x": 100, "y": 50 },
+      "rotation": 0,
+      "scale": { "x": 1, "y": 1 },
+
+      "text": "Hello World",
+      "fontFamily": "Arial",
+      "fontSize": 32,
+      "fill": "#000000"
+    },
+
+    {
+      "id": "stage-poly-1",
+      "type": "polygon",
+      "visible": true,
+      "locked": false,
+
+      "outer": [
+        [0, 0],
+        [500, 0],
+        [500, 500],
+        [0, 500]
+      ],
+
+      "holes": [
+        [
+          [100, 100],
+          [200, 100],
+          [200, 200],
+          [100, 200]
+        ],
+        [
+          [300, 300],
+          [400, 300],
+          [400, 400],
+          [300, 400]
+        ]
+      ],
+
+      "fill": "#ff0000",
+      "stroke": "#000000"
+    },
+
+    {
+      "id": "stage-mesh-1",
+      "type": "mesh",
+      "visible": true,
+      "locked": false,
+
+      "vertices": [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 100]
+      ],
+
+      "indices": [
+        [0, 1, 2],
+        [0, 2, 3]
+      ],
+
+      "material": {
+        "fill": "#00ff00",
+        "opacity": 0.8
+      }
+    }
+  ]
+}

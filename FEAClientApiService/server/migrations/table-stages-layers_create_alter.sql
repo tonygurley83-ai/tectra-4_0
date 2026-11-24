@@ -1,0 +1,24 @@
+CREATE TABLE IF NOT EXISTS stages (
+    id UUID PRIMARY KEY,
+    canvas_id UUID NOT NULL
+        REFERENCES canvases(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS layers (
+    id UUID PRIMARY KEY,
+    stage_id UUID NOT NULL
+        REFERENCES stages(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+ALTER TABLE canvases
+ADD COLUMN IF NOT EXISTS project_id UUID;
+
+ALTER TABLE stages
+ADD COLUMN IF NOT EXISTS canvas_id UUID;
+
+ALTER TABLE layers
+ADD COLUMN IF NOT EXISTS stage_id UUID;

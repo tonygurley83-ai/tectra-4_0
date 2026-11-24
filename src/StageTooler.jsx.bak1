@@ -1,0 +1,1538 @@
+// src/StageTooler.jsx
+
+import React, {
+  useEffect,
+  useRef,
+  useState
+} from "react";
+
+import {
+  Stage,
+  Layer,
+  Group,
+  Line,
+  Circle
+} from "react-konva";
+
+import TruncatedOctaGrid
+from "./grid/TruncatedOctaGrid";
+
+let idCounter = 0;
+
+function nextId(prefix) {
+  const timestamp =
+    Date.now().toString(36);
+
+  const counter =
+    (idCounter++)
+      .toString(36);
+
+  return `${prefix}_${timestamp}_${counter}`;
+}
+
+function normalizeCurrentStage(
+  currentStage
+) {
+  return {
+    polys:
+      Array.isArray(
+        currentStage?.polys
+      )
+        ? currentStage.polys
+        : [],
+
+    holes:
+      Array.isArray(
+        currentStage?.holes
+      )
+        ? currentStage.holes
+        : [],
+
+    renderType:
+      typeof currentStage?.renderType ===
+      "string"
+        ? currentStage.renderType
+        : "triangle"
+  };
+}
+
+function normalizeRenderedStage(
+  renderedStage
+) {
+  const mesh =
+    renderedStage?.mesh ?? {};
+
+  return {
+    ...renderedStage,
+
+    mesh: {
+      nodes:
+        Array.isArray(mesh.nodes)
+          ? mesh.nodes
+          : [],
+
+      elements:
+        Array.isArray(mesh.elements)
+          ? mesh.elements
+          : [],
+
+      outerBoundary:
+        Array.isArray(
+          mesh.outerBoundary
+        )
+          ? mesh.outerBoundary
+          : [],
+
+      holes:
+        Array.isArray(mesh.holes)
+          ? mesh.holes
+          : []
+    }
+  };
+}
+
+function translatePoints(
+  points,
+  dx,
+  dy
+) {
+  const translated = [];
+
+  for (
+    let index = 0;
+    index < points.length;
+    index += 2
+  ) {
+    translated.push(
+      (points[index] ?? 0) + dx,
+      (points[index + 1] ?? 0) + dy
+    );
+  }
+
+  return translated;
+}
+
+function StageTooler({
+  canvas,
+  onCanvasChange,
+  selectedNodeId,
+  onNodeSelected,
+  tool = "select",
+  gridVisible: gridVisibleProp,
+  snapEnabled: snapEnabledProp
+}) {
+  const containerRef =
+    useRef(null);
+
+  const stageRef =
+    useRef(null);
+
+  /*
+   * Refs provide synchronous access during
+   * click and double-click event sequences.
+   */
+
+  const activePolyRef =
+    useRef([]);
+
+  const activeHoleRef =
+    useRef([]);
+
+  const [dimensions, setDimensions] =
+    useState({
+      width: 1,
+      height: 1
+    });
+
+  const [activePoly, setActivePoly] =
+    useState([]);
+
+  const [activeHole, setActiveHole] =
+    useState([]);
+
+  useEffect(() => {
+    const container =
+      containerRef.current;
+
+    if (!container) {
+      return undefined;
+    }
+
+    function updateDimensions() {
+      const bounds =
+        container
+          .getBoundingClientRect();
+
+      setDimensions({
+        width:
+          Math.max(
+            1,
+            Math.floor(
+              bounds.width
+            )
+          ),
+
+        height:
+          Math.max(
+            1,
+            Math.floor(
+              bounds.height
+            )
+          )
+      });
+    }
+
+    updateDimensions();
+
+    const observer =
+      new ResizeObserver(
+        updateDimensions
+      );
+
+    observer.observe(
+      container
+    );
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    /*
+     * Cancel drafts when switching away
+     * from their corresponding tools.
+     */
+
+    if (tool !== "poly") {
+      activePolyRef.current =
+        [];
+
+      setActivePoly([]);
+    }
+
+    if (tool !== "hole") {
+      activeHoleRef.current =
+        [];
+
+      setActiveHole([]);
+    }
+  }, [tool]);
+
+  if (!canvas) {
+    return null;
+  }
+
+  const grid =
+    canvas.grid ?? {};
+
+  const currentStage =
+    normalizeCurrentStage(
+      canvas.currentStage
+    );
+
+  const renderedStage =
+    normalizeRenderedStage(
+      canvas.renderedStage
+    );
+
+  const gridSize =
+    Number.isFinite(
+      grid.size
+    ) &&
+    grid.size > 0
+      ? grid.size
+      : 40;
+
+  const gridVisible =
+    gridVisibleProp ??
+    (
+      grid.enabled !== false &&
+      grid.visible !== false
+    );
+
+  const snapEnabled =
+    snapEnabledProp ??
+    (
+      grid.enabled !== false &&
+      grid.snap !== false
+    );
+
+  function snapToGrid(
+    x,
+    y
+  ) {
+    const row =
+      Math.round(
+        y / gridSize
+      );
+
+    const offset =
+      row % 2 === 0
+        ? 0
+        : gridSize / 2;
+
+    return {
+      x:
+        Math.round(
+          (x - offset) /
+            gridSize
+        ) *
+          gridSize +
+        offset,
+
+      y:
+        row *
+        gridSize
+    };
+  }
+
+  function getPointer() {
+    const pointer =
+      stageRef.current
+        ?.getPointerPosition();
+
+    if (!pointer) {
+      return null;
+    }
+
+    return snapEnabled
+      ? snapToGrid(
+          pointer.x,
+          pointer.y
+        )
+      : pointer;
+  }
+
+  /*
+   * MasterManager records history whenever
+   * this callback is invoked.
+   *
+   * Draft-point clicks intentionally do not
+   * call onCanvasChange.
+   */
+
+  function commitCanvas(
+    updates
+  ) {
+    onCanvasChange?.({
+      ...canvas,
+      ...updates
+    });
+  }
+
+  function commitCurrentStage(
+    stageUpdates
+  ) {
+    commitCanvas({
+      currentStage: {
+        ...currentStage,
+        ...stageUpdates
+      }
+    });
+  }
+
+  function addPolyVertex(
+    point
+  ) {
+    const nextPoints = [
+      ...activePolyRef.current,
+      point.x,
+      point.y
+    ];
+
+    activePolyRef.current =
+      nextPoints;
+
+    setActivePoly(
+      nextPoints
+    );
+  }
+
+  function addHoleVertex(
+    point
+  ) {
+    const nextPoints = [
+      ...activeHoleRef.current,
+      point.x,
+      point.y
+    ];
+
+    activeHoleRef.current =
+      nextPoints;
+
+    setActiveHole(
+      nextPoints
+    );
+  }
+
+  function finishPolygon() {
+    const points = [
+      ...activePolyRef.current
+    ];
+
+    if (points.length < 6) {
+      return;
+    }
+
+    const polygon = {
+      id:
+        nextId("poly"),
+
+      type:
+        "poly",
+
+      points
+    };
+
+    commitCurrentStage({
+      polys: [
+        ...currentStage.polys,
+        polygon
+      ]
+    });
+
+    activePolyRef.current =
+      [];
+
+    setActivePoly([]);
+
+    onNodeSelected?.(
+      polygon.id
+    );
+  }
+
+  function finishHole() {
+    const points = [
+      ...activeHoleRef.current
+    ];
+
+    if (points.length < 6) {
+      return;
+    }
+
+    const hole = {
+      id:
+        nextId("hole"),
+
+      type:
+        "hole",
+
+      points
+    };
+
+    commitCurrentStage({
+      holes: [
+        ...currentStage.holes,
+        hole
+      ]
+    });
+
+    activeHoleRef.current =
+      [];
+
+    setActiveHole([]);
+
+    onNodeSelected?.(
+      hole.id
+    );
+  }
+
+  function cancelDraft() {
+    activePolyRef.current =
+      [];
+
+    activeHoleRef.current =
+      [];
+
+    setActivePoly([]);
+    setActiveHole([]);
+  }
+
+  function clearStage() {
+    activePolyRef.current =
+      [];
+
+    activeHoleRef.current =
+      [];
+
+    setActivePoly([]);
+    setActiveHole([]);
+
+    commitCurrentStage({
+      polys: [],
+      holes: []
+    });
+
+    onNodeSelected?.(
+      null
+    );
+  }
+
+  function selectObject(
+    event,
+    objectId
+  ) {
+    event.cancelBubble =
+      true;
+
+    onNodeSelected?.(
+      objectId
+    );
+  }
+
+  function movePolygon(
+    polygonId,
+    dx,
+    dy
+  ) {
+    if (
+      dx === 0 &&
+      dy === 0
+    ) {
+      return;
+    }
+
+    commitCurrentStage({
+      polys:
+        currentStage.polys.map(
+          (polygon) =>
+            polygon.id ===
+            polygonId
+              ? {
+                  ...polygon,
+
+                  points:
+                    translatePoints(
+                      polygon.points,
+                      dx,
+                      dy
+                    )
+                }
+              : polygon
+        )
+    });
+  }
+
+  function moveHole(
+    holeId,
+    dx,
+    dy
+  ) {
+    if (
+      dx === 0 &&
+      dy === 0
+    ) {
+      return;
+    }
+
+    commitCurrentStage({
+      holes:
+        currentStage.holes.map(
+          (hole) =>
+            hole.id ===
+            holeId
+              ? {
+                  ...hole,
+
+                  points:
+                    translatePoints(
+                      hole.points,
+                      dx,
+                      dy
+                    )
+                }
+              : hole
+        )
+    });
+  }
+
+  function updatePolygonVertex(
+    polygonId,
+    pointIndex,
+    x,
+    y
+  ) {
+    commitCurrentStage({
+      polys:
+        currentStage.polys.map(
+          (polygon) => {
+            if (
+              polygon.id !==
+              polygonId
+            ) {
+              return polygon;
+            }
+
+            const points = [
+              ...polygon.points
+            ];
+
+            points[pointIndex] =
+              x;
+
+            points[
+              pointIndex + 1
+            ] = y;
+
+            return {
+              ...polygon,
+              points
+            };
+          }
+        )
+    });
+  }
+
+  function updateHoleVertex(
+    holeId,
+    pointIndex,
+    x,
+    y
+  ) {
+    commitCurrentStage({
+      holes:
+        currentStage.holes.map(
+          (hole) => {
+            if (
+              hole.id !==
+              holeId
+            ) {
+              return hole;
+            }
+
+            const points = [
+              ...hole.points
+            ];
+
+            points[pointIndex] =
+              x;
+
+            points[
+              pointIndex + 1
+            ] = y;
+
+            return {
+              ...hole,
+              points
+            };
+          }
+        )
+    });
+  }
+
+  function deleteSelected() {
+    if (!selectedNodeId) {
+      return;
+    }
+
+    const nextPolys =
+      currentStage.polys.filter(
+        (polygon) =>
+          polygon.id !==
+          selectedNodeId
+      );
+
+    const nextHoles =
+      currentStage.holes.filter(
+        (hole) =>
+          hole.id !==
+          selectedNodeId
+      );
+
+    const changed =
+      nextPolys.length !==
+        currentStage
+          .polys.length ||
+      nextHoles.length !==
+        currentStage
+          .holes.length;
+
+    if (!changed) {
+      return;
+    }
+
+    commitCurrentStage({
+      polys:
+        nextPolys,
+
+      holes:
+        nextHoles
+    });
+
+    onNodeSelected?.(
+      null
+    );
+  }
+
+  function commitGroupDrag(
+    event,
+    objectId,
+    moveFunction
+  ) {
+    const group =
+      event.target;
+
+    const dx =
+      group.x();
+
+    const dy =
+      group.y();
+
+    /*
+     * Stored points receive the translation.
+     * Resetting the group prevents the visual
+     * transform from being applied twice.
+     */
+
+    group.position({
+      x: 0,
+      y: 0
+    });
+
+    group.getLayer()
+      ?.batchDraw();
+
+    moveFunction(
+      objectId,
+      dx,
+      dy
+    );
+  }
+
+  function renderMesh() {
+    /*
+     * Placeholder mesh representation.
+     *
+     * A real Triangle, Quad, or plugin mesher
+     * can replace this implementation later.
+     */
+
+    const meshNodes = [];
+
+    const elements =
+      currentStage.polys.map(
+        (
+          polygon,
+          polygonIndex
+        ) => {
+          const nodeIds = [];
+
+          for (
+            let pointIndex = 0;
+            pointIndex <
+            polygon.points.length;
+            pointIndex += 2
+          ) {
+            const nodeId =
+              `${polygon.id}-node-${pointIndex / 2}`;
+
+            nodeIds.push(
+              nodeId
+            );
+
+            meshNodes.push({
+              id:
+                nodeId,
+
+              x:
+                polygon.points[
+                  pointIndex
+                ],
+
+              y:
+                polygon.points[
+                  pointIndex + 1
+                ]
+            });
+          }
+
+          return {
+            id:
+              `${polygon.id}-element-${polygonIndex}`,
+
+            type:
+              "polygon",
+
+            nodeIds,
+
+            points: [
+              ...polygon.points
+            ]
+          };
+        }
+      );
+
+    commitCanvas({
+      renderedStage: {
+        ...renderedStage,
+
+        mesh: {
+          nodes:
+            meshNodes,
+
+          elements,
+
+          outerBoundary:
+            currentStage.polys.map(
+              (polygon) => ({
+                id:
+                  polygon.id,
+
+                points: [
+                  ...polygon.points
+                ]
+              })
+            ),
+
+          holes:
+            currentStage.holes.map(
+              (hole) => ({
+                id:
+                  hole.id,
+
+                points: [
+                  ...hole.points
+                ]
+              })
+            )
+        }
+      }
+    });
+  }
+
+  function handleStageClick(
+    event
+  ) {
+    const stage =
+      event.target.getStage();
+
+    if (
+      !stage ||
+      event.target !== stage
+    ) {
+      return;
+    }
+
+    if (tool === "select") {
+      onNodeSelected?.(
+        null
+      );
+
+      return;
+    }
+
+    if (
+      tool !== "poly" &&
+      tool !== "hole"
+    ) {
+      return;
+    }
+
+    /*
+     * Ignore the second click of a
+     * desktop double-click sequence.
+     */
+
+    if (
+      event.evt?.detail > 1
+    ) {
+      return;
+    }
+
+    const point =
+      getPointer();
+
+    if (!point) {
+      return;
+    }
+
+    if (tool === "poly") {
+      addPolyVertex(
+        point
+      );
+
+      return;
+    }
+
+    addHoleVertex(
+      point
+    );
+  }
+
+  function handleStageDoubleClick(
+    event
+  ) {
+    const stage =
+      event.target.getStage();
+
+    if (
+      !stage ||
+      event.target !== stage
+    ) {
+      return;
+    }
+
+    if (tool === "poly") {
+      finishPolygon();
+      return;
+    }
+
+    if (tool === "hole") {
+      finishHole();
+    }
+  }
+
+  function handleStageContextMenu(
+    event
+  ) {
+    event.evt
+      ?.preventDefault();
+
+    if (tool === "poly") {
+      finishPolygon();
+      return;
+    }
+
+    if (tool === "hole") {
+      finishHole();
+    }
+  }
+
+  useEffect(() => {
+    function handleKeyDown(
+      event
+    ) {
+      const target =
+        event.target;
+
+      const isEditingText =
+        target instanceof
+          HTMLInputElement ||
+        target instanceof
+          HTMLTextAreaElement ||
+        target?.isContentEditable;
+
+      if (isEditingText) {
+        return;
+      }
+
+      if (
+        event.key ===
+        "Escape"
+      ) {
+        cancelDraft();
+        onNodeSelected?.(
+          null
+        );
+
+        return;
+      }
+
+      if (
+        event.key ===
+          "Enter" &&
+        tool === "poly"
+      ) {
+        event.preventDefault();
+        finishPolygon();
+        return;
+      }
+
+      if (
+        event.key ===
+          "Enter" &&
+        tool === "hole"
+      ) {
+        event.preventDefault();
+        finishHole();
+        return;
+      }
+
+      if (
+        (
+          event.key ===
+            "Delete" ||
+          event.key ===
+            "Backspace"
+        ) &&
+        tool === "select"
+      ) {
+        event.preventDefault();
+        deleteSelected();
+      }
+    }
+
+    window.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
+
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+    };
+  });
+
+  function renderVertexHandles(
+    object,
+    kind
+  ) {
+    if (
+      tool !== "select" ||
+      selectedNodeId !==
+        object.id
+    ) {
+      return null;
+    }
+
+    const handles = [];
+
+    for (
+      let pointIndex = 0;
+      pointIndex <
+      object.points.length;
+      pointIndex += 2
+    ) {
+      const x =
+        object.points[
+          pointIndex
+        ];
+
+      const y =
+        object.points[
+          pointIndex + 1
+        ];
+
+      handles.push(
+        <Circle
+          key={
+            `${object.id}-vertex-${pointIndex}`
+          }
+          x={x}
+          y={y}
+          radius={6}
+          fill="#FFFFFF"
+          stroke={
+            kind === "poly"
+              ? "#2563EB"
+              : "#DC2626"
+          }
+          strokeWidth={2}
+          draggable
+          onClick={(
+            event
+          ) => {
+            event.cancelBubble =
+              true;
+          }}
+          onTap={(
+            event
+          ) => {
+            event.cancelBubble =
+              true;
+          }}
+          onDragEnd={(
+            event
+          ) => {
+            const rawPosition = {
+              x:
+                event.target.x(),
+
+              y:
+                event.target.y()
+            };
+
+            const position =
+              snapEnabled
+                ? snapToGrid(
+                    rawPosition.x,
+                    rawPosition.y
+                  )
+                : rawPosition;
+
+            /*
+             * Reset the visual handle immediately.
+             * React will place the handle at the
+             * committed stored position.
+             */
+
+            event.target.position(
+              position
+            );
+
+            if (
+              kind === "poly"
+            ) {
+              updatePolygonVertex(
+                object.id,
+                pointIndex,
+                position.x,
+                position.y
+              );
+
+              return;
+            }
+
+            updateHoleVertex(
+              object.id,
+              pointIndex,
+              position.x,
+              position.y
+            );
+          }}
+        />
+      );
+    }
+
+    return handles;
+  }
+
+  function renderPolygon(
+    polygon
+  ) {
+    const selected =
+      selectedNodeId ===
+      polygon.id;
+
+    return (
+      <React.Fragment
+        key={polygon.id}
+      >
+        <Group
+          draggable={
+            tool ===
+            "select"
+          }
+          onClick={(
+            event
+          ) =>
+            selectObject(
+              event,
+              polygon.id
+            )
+          }
+          onTap={(
+            event
+          ) =>
+            selectObject(
+              event,
+              polygon.id
+            )
+          }
+          onDragStart={(
+            event
+          ) => {
+            event.cancelBubble =
+              true;
+
+            onNodeSelected?.(
+              polygon.id
+            );
+          }}
+          onDragEnd={(
+            event
+          ) =>
+            commitGroupDrag(
+              event,
+              polygon.id,
+              movePolygon
+            )
+          }
+        >
+          <Line
+            points={
+              polygon.points
+            }
+            closed
+            fill="rgba(37,99,235,0.15)"
+            stroke={
+              selected
+                ? "#F59E0B"
+                : "#2563EB"
+            }
+            strokeWidth={
+              selected
+                ? 4
+                : 2
+            }
+            lineJoin="round"
+            hitStrokeWidth={14}
+          />
+        </Group>
+
+        {renderVertexHandles(
+          polygon,
+          "poly"
+        )}
+      </React.Fragment>
+    );
+  }
+
+  function renderHole(
+    hole
+  ) {
+    const selected =
+      selectedNodeId ===
+      hole.id;
+
+    return (
+      <React.Fragment
+        key={hole.id}
+      >
+        <Group
+          draggable={
+            tool ===
+            "select"
+          }
+          onClick={(
+            event
+          ) =>
+            selectObject(
+              event,
+              hole.id
+            )
+          }
+          onTap={(
+            event
+          ) =>
+            selectObject(
+              event,
+              hole.id
+            )
+          }
+          onDragStart={(
+            event
+          ) => {
+            event.cancelBubble =
+              true;
+
+            onNodeSelected?.(
+              hole.id
+            );
+          }}
+          onDragEnd={(
+            event
+          ) =>
+            commitGroupDrag(
+              event,
+              hole.id,
+              moveHole
+            )
+          }
+        >
+          <Line
+            points={
+              hole.points
+            }
+            closed
+            fill="rgba(220,38,38,0.12)"
+            stroke={
+              selected
+                ? "#F59E0B"
+                : "#DC2626"
+            }
+            strokeWidth={
+              selected
+                ? 4
+                : 2
+            }
+            dash={[8, 4]}
+            lineJoin="round"
+            hitStrokeWidth={14}
+          />
+        </Group>
+
+        {renderVertexHandles(
+          hole,
+          "hole"
+        )}
+      </React.Fragment>
+    );
+  }
+
+  function renderMeshElements() {
+    const elements =
+      renderedStage
+        ?.mesh
+        ?.elements ??
+      [];
+
+    return elements.map(
+      (
+        element,
+        index
+      ) => {
+        if (
+          !Array.isArray(
+            element?.points
+          ) ||
+          element.points.length <
+            6
+        ) {
+          return null;
+        }
+
+        return (
+          <Line
+            key={
+              element.id ??
+              `mesh-element-${index}`
+            }
+            points={
+              element.points
+            }
+            closed
+            fill="rgba(5,150,105,0.08)"
+            stroke="#059669"
+            strokeWidth={1}
+            listening={false}
+          />
+        );
+      }
+    );
+  }
+
+  function renderDraftVertices(
+    points,
+    color,
+    prefix
+  ) {
+    const vertices = [];
+
+    for (
+      let index = 0;
+      index < points.length;
+      index += 2
+    ) {
+      vertices.push(
+        <Circle
+          key={
+            `${prefix}-${index}`
+          }
+          x={points[index]}
+          y={
+            points[
+              index + 1
+            ]
+          }
+          radius={4}
+          fill={color}
+          listening={false}
+        />
+      );
+    }
+
+    return vertices;
+  }
+
+  return (
+    <div
+      ref={
+        containerRef
+      }
+      style={{
+        width: "100%",
+        height: "100%",
+        minHeight: 0,
+        position: "relative",
+        overflow: "hidden",
+        background: "#F8FAFC"
+      }}
+    >
+      <div
+        style={{
+          position:
+            "absolute",
+          top: 8,
+          right: 8,
+          zIndex: 100,
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 8
+        }}
+      >
+        {tool === "poly" && (
+          <button
+            type="button"
+            onClick={
+              finishPolygon
+            }
+            disabled={
+              activePoly.length <
+              6
+            }
+          >
+            Finish Poly
+          </button>
+        )}
+
+        {tool === "hole" && (
+          <button
+            type="button"
+            onClick={
+              finishHole
+            }
+            disabled={
+              activeHole.length <
+              6
+            }
+          >
+            Finish Hole
+          </button>
+        )}
+
+        {(
+          activePoly.length >
+            0 ||
+          activeHole.length >
+            0
+        ) && (
+          <button
+            type="button"
+            onClick={
+              cancelDraft
+            }
+          >
+            Cancel Draft
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={
+            renderMesh
+          }
+          disabled={
+            currentStage
+              .polys.length ===
+            0
+          }
+        >
+          Render
+        </button>
+
+        <button
+          type="button"
+          onClick={
+            clearStage
+          }
+          disabled={
+            currentStage
+              .polys.length ===
+              0 &&
+            currentStage
+              .holes.length ===
+              0 &&
+            activePoly.length ===
+              0 &&
+            activeHole.length ===
+              0
+          }
+        >
+          Clear
+        </button>
+      </div>
+
+      <Stage
+        ref={stageRef}
+        width={
+          dimensions.width
+        }
+        height={
+          dimensions.height
+        }
+        onClick={
+          handleStageClick
+        }
+        onTap={
+          handleStageClick
+        }
+        onDblClick={
+          handleStageDoubleClick
+        }
+        onContextMenu={
+          handleStageContextMenu
+        }
+      >
+        <Layer
+          listening={false}
+        >
+          <TruncatedOctaGrid
+            width={
+              dimensions.width
+            }
+            height={
+              dimensions.height
+            }
+            cellSize={
+              gridSize
+            }
+            visible={
+              gridVisible
+            }
+          />
+        </Layer>
+
+        <Layer
+          listening={false}
+        >
+          {renderMeshElements()}
+        </Layer>
+
+        <Layer>
+          {currentStage.polys.map(
+            renderPolygon
+          )}
+
+          {currentStage.holes.map(
+            renderHole
+          )}
+
+          {activePoly.length >=
+            2 && (
+            <Line
+              points={
+                activePoly
+              }
+              stroke="#2563EB"
+              strokeWidth={2}
+              lineJoin="round"
+              listening={false}
+            />
+          )}
+
+          {renderDraftVertices(
+            activePoly,
+            "#2563EB",
+            "poly-draft"
+          )}
+
+          {activeHole.length >=
+            2 && (
+            <Line
+              points={
+                activeHole
+              }
+              stroke="#DC2626"
+              strokeWidth={2}
+              dash={[8, 4]}
+              lineJoin="round"
+              listening={false}
+            />
+          )}
+
+          {renderDraftVertices(
+            activeHole,
+            "#DC2626",
+            "hole-draft"
+          )}
+        </Layer>
+      </Stage>
+    </div>
+  );
+}
+
+export default StageTooler;

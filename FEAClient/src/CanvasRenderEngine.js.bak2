@@ -1,0 +1,33 @@
+export default class Canvas {
+    constructor() {
+        this.stages = [];
+
+        this.activeStage = null;
+    }
+
+    addStage(stage) {
+        this.stages.push(stage);
+
+        if (!this.activeStage) {
+            this.activeStage = stage;
+        }
+    }
+
+    setActiveStage(name) {
+        this.activeStage =
+            this.stages.find(
+                stage => stage.name === name
+            );
+    }
+
+    render(ctx, renderer) {
+        if (!this.activeStage) {
+            return;
+        }
+
+        this.activeStage.render(
+            ctx,
+            renderer
+        );
+    }
+}

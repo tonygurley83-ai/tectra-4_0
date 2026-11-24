@@ -1,0 +1,559 @@
+import React, {
+  useEffect,
+  useRef,
+  useState
+} from "react";
+
+import {
+  Stage,
+  Layer,
+  Circle,
+  Line
+} from "react-konva";
+
+import TruncatedOctaGrid
+from "./grid/TruncatedOctaGrid";
+
+let idCounter = 0;
+
+function nextId(prefix) {
+  return (
+    prefix +
+    "_" +
+    Date.now().toString(36) +
+    "_" +
+    (idCounter++).toString(36)
+  );
+}
+
+function StageTooler({
+  canvas,
+  onCanvasChange,
+  tool = "poly",
+  gridVisible: gridVisibleProp,
+  snapEnabled: snapEnabledProp
+}) {
+  const containerRef =
+    useRef(null);
+
+  const stageRef =
+    useRef(null);
+
+  const [dimensions, setDimensions] =
+    useState({
+      width: 1,
+      height: 1
+    });
+
+  const [activePoly, setActivePoly] =
+    useState([]);
+
+  const [activeHole, setActiveHole] =
+    useState([]);
+
+  useEffect(() => {
+    const container =
+      containerRef.current;
+
+    if (!container) {
+      return undefined;
+    }
+
+    const updateDimensions = () => {
+      const {
+        width,
+        height
+      } =
+        container.getBoundingClientRect();
+
+      setDimensions({
+        width: Math.max(
+          1,
+          Math.floor(width)
+        ),
+        height: Math.max(
+          1,
+          Math.floor(height)
+        )
+      });
+    };
+
+    updateDimensions();
+
+    const observer =
+      new ResizeObserver(
+        updateDimensions
+      );
+
+    observer.observe(
+      container
+    );
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  if (!canvas) {
+    return null;
+  }
+
+  const grid =
+    canvas.grid ?? {};
+
+  const currentStage =
+    canvas.currentStage ?? {
+      polys: [],
+      holes: [],
+      renderType:
+        "triangle"
+    };
+
+  const renderedStage =
+    canvas.renderedStage ?? {
+      mesh: {
+        nodes: [],
+        elements: []
+      }
+    };
+
+  const gridSize =
+    Number.isFinite(
+      grid.size
+    ) &&
+    grid.size > 0
+      ? grid.size
+      : 40;
+
+  const gridVisible =
+    gridVisibleProp ??
+    (
+      grid.enabled !== false &&
+      grid.visible !== false
+    );
+
+  const snapEnabled =
+    snapEnabledProp ??
+    (
+      grid.enabled !== false &&
+      grid.snap !== false
+    );
+
+  function snapToGrid(
+    x,
+    y
+  ) {
+    const row =
+      Math.round(
+        y / gridSize
+      );
+
+    const offset =
+      row % 2 === 0
+        ? 0
+        : gridSize / 2;
+
+    return {
+      x:
+        Math.round(
+          (x - offset) /
+          gridSize
+        ) *
+          gridSize +
+        offset,
+
+      y:
+        row *
+        gridSize
+    };
+  }
+
+  function getPointer() {
+    const pointer =
+      stageRef.current
+        ?.getPointerPosition();
+
+    if (!pointer) {
+      return null;
+    }
+
+    return snapEnabled
+      ? snapToGrid(
+          pointer.x,
+          pointer.y
+        )
+      : pointer;
+  }
+
+  function updateCanvas(
+    updates
+  ) {
+    onCanvasChange?.({
+      ...canvas,
+      ...updates
+    });
+  }
+
+  function addPolyVertex(
+    x,
+    y
+  ) {
+    setActivePoly(
+      (points) => [
+        ...points,
+        x,
+        y
+      ]
+    );
+  }
+
+  function addHoleVertex(
+    x,
+    y
+  ) {
+    setActiveHole(
+      (points) => [
+        ...points,
+        x,
+        y
+      ]
+    );
+  }
+
+  function finishPolygon() {
+    if (
+      activePoly.length < 6
+    ) {
+      return;
+    }
+
+    updateCanvas({
+      currentStage: {
+        ...currentStage,
+
+        polys: [
+          ...currentStage.polys,
+          {
+            id:
+              nextId(
+                "poly"
+              ),
+
+            points:
+              activePoly
+          }
+        ]
+      }
+    });
+
+    setActivePoly([]);
+  }
+
+  function finishHole() {
+    if (
+      activeHole.length < 6
+    ) {
+      return;
+    }
+
+    updateCanvas({
+      currentStage: {
+        ...currentStage,
+
+        holes: [
+          ...currentStage.holes,
+          {
+            id:
+              nextId(
+                "hole"
+              ),
+
+            points:
+              activeHole
+          }
+        ]
+      }
+    });
+
+    setActiveHole([]);
+  }
+
+  function clearStage() {
+    updateCanvas({
+      currentStage: {
+        ...currentStage,
+
+        polys: [],
+        holes: []
+      }
+    });
+
+    setActivePoly([]);
+    setActiveHole([]);
+  }
+
+  function renderMesh() {
+    const mesh = {
+      nodes: [],
+      elements: []
+    };
+
+    updateCanvas({
+      renderedStage: {
+        ...renderedStage,
+        mesh
+      }
+    });
+  }
+
+  function handleStageClick() {
+    const point =
+      getPointer();
+
+    if (!point) {
+      return;
+    }
+
+    if (
+      tool === "poly"
+    ) {
+      addPolyVertex(
+        point.x,
+        point.y
+      );
+
+      return;
+    }
+
+    if (
+      tool === "hole"
+    ) {
+      addHoleVertex(
+        point.x,
+        point.y
+      );
+    }
+  }
+
+  function handleDoubleClick() {
+    if (
+      tool === "poly"
+    ) {
+      finishPolygon();
+      return;
+    }
+
+    if (
+      tool === "hole"
+    ) {
+      finishHole();
+    }
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        width:
+          "100%",
+        height:
+          "100%",
+        position:
+          "relative",
+        background:
+          "#F8FAFC"
+      }}
+    >
+      <div
+        style={{
+          position:
+            "absolute",
+          top: 8,
+          right: 8,
+          zIndex: 100,
+          display: "flex",
+          gap: 8
+        }}
+      >
+        <button
+          onClick={
+            finishPolygon
+          }
+        >
+          Finish Poly
+        </button>
+
+        <button
+          onClick={
+            finishHole
+          }
+        >
+          Finish Hole
+        </button>
+
+        <button
+          onClick={
+            renderMesh
+          }
+        >
+          Render
+        </button>
+
+        <button
+          onClick={
+            clearStage
+          }
+        >
+          Clear
+        </button>
+      </div>
+
+      <Stage
+        ref={stageRef}
+        width={
+          dimensions.width
+        }
+        height={
+          dimensions.height
+        }
+        onClick={
+          handleStageClick
+        }
+        onDblClick={
+          handleDoubleClick
+        }
+      >
+        <Layer
+          listening={false}
+        >
+          <TruncatedOctaGrid
+            width={
+              dimensions.width
+            }
+            height={
+              dimensions.height
+            }
+            cellSize={
+              gridSize
+            }
+            visible={
+              gridVisible
+            }
+          />
+        </Layer>
+
+        <Layer>
+          {currentStage.polys.map(
+            (poly) => (
+              <Line
+                key={
+                  poly.id
+                }
+                points={
+                  poly.points
+                }
+                closed
+                fill="rgba(37,99,235,0.15)"
+                stroke="#2563EB"
+                strokeWidth={2}
+              />
+            )
+          )}
+
+          {currentStage.holes.map(
+            (hole) => (
+              <Line
+                key={
+                  hole.id
+                }
+                points={
+                  hole.points
+                }
+                closed
+                fill="rgba(220,38,38,0.15)"
+                stroke="#DC2626"
+                strokeWidth={2}
+              />
+            )
+          )}
+
+          {activePoly.length >= 2 && (
+            <Line
+              points={
+                activePoly
+              }
+              stroke="#2563EB"
+              strokeWidth={2}
+            />
+          )}
+
+          {activeHole.length >= 2 && (
+            <Line
+              points={
+                activeHole
+              }
+              stroke="#DC2626"
+              strokeWidth={2}
+            />
+          )}
+
+          {activePoly.map(
+            (
+              value,
+              index
+            ) => {
+              if (
+                index % 2 !== 0
+              ) {
+                return null;
+              }
+
+              return (
+                <Circle
+                  key={`pv-${index}`}
+                  x={value}
+                  y={
+                    activePoly[
+                      index + 1
+                    ]
+                  }
+                  radius={4}
+                  fill="#2563EB"
+                />
+              );
+            }
+          )}
+
+          {activeHole.map(
+            (
+              value,
+              index
+            ) => {
+              if (
+                index % 2 !== 0
+              ) {
+                return null;
+              }
+
+              return (
+                <Circle
+                  key={`hv-${index}`}
+                  x={value}
+                  y={
+                    activeHole[
+                      index + 1
+                    ]
+                  }
+                  radius={4}
+                  fill="#DC2626"
+                />
+              );
+            }
+          )}
+        </Layer>
+      </Stage>
+    </div>
+  );
+}
+
+export default StageTooler;
