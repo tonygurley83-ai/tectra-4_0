@@ -8,6 +8,8 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
+  allowPublicKeyRetrieval: true,
+  ssl: false,
 });
 
 // Create tables on startup (idempotent)
