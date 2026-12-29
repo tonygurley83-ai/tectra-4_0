@@ -1,365 +1,101 @@
-const db =
-  require("../server/egg/postgres");
+const db = require('../server/egg/postgres');
 
 class UserRepository {
 
-  async findById(
-    userId
-  ) {
-
+  async findById(userId) {
     try {
-
-      console.log(
-        "[UserRepository.findById]",
-        userId
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM find_user_by_id(
-            $1
-          )
-          `,
-          [userId]
-        );
-
-      console.log(
-        "[UserRepository.findById RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.findById ERROR]",
-        error
-      );
-
-      throw error;
-
-    }
-
-  }
-
-  async findByEmail(
-    email
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.findByEmail]",
-        email
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM find_user_by_email(
-            $1
-          )
-          `,
-          [email]
-        );
-
-      console.log(
-        "[UserRepository.findByEmail RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.findByEmail ERROR]",
-        error
-      );
-
-      throw error;
-
-    }
-
-  }
-
-  async findByIdentityHash(
-    identityHash
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.findByIdentityHash]",
-        identityHash
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM find_user_by_identity_hash(
-            $1
-          )
-          `,
-          [identityHash]
-        );
-
-      console.log(
-        "[UserRepository.findByIdentityHash RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.findByIdentityHash ERROR]",
-        error
-      );
-
-      throw error;
-
-    }
-
-  }
-
-  async findIdentity(
-    provider,
-    providerUserId
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.findIdentity]",
-        provider,
-        providerUserId
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM find_identity(
-            $1,
-            $2
-          )
-          `,
-          [
-            provider,
-            providerUserId
-          ]
-        );
-
-      console.log(
-        "[UserRepository.findIdentity RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.findIdentity ERROR]",
-        error
-      );
-
-      throw error;
-
-    }
-
-  }
-
-  async createUser(
-    user
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.createUser INPUT]",
-        user
-      );
-
-      console.log(
-        "[UserRepository.createUser PARAMS]"
-      );
-
-      console.dir(
-        [
-          user.id,
-          user.email,
-          user.displayName,
-          user.role,
-          user.identityHash
-        ],
-        { depth: null }
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM create_user(
-            $1,
-            $2,
-            $3,
-            $4,
-            $5
-          )
-          `,
-          [
-            user.id,
-            user.email,
-            user.displayName,
-            user.role,
-            user.identityHash
-          ]
-        );
-
-      console.log(
-        "[UserRepository.createUser RAW RESULT]"
-      );
-
-      console.dir(
-        result,
-        { depth: null }
-      );
-
-      console.log(
-        "[UserRepository.createUser ROW COUNT]",
-        result.rowCount
-      );
-
-      console.log(
-        "[UserRepository.createUser RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.createUser ERROR]"
-      );
-
-      console.error(
-        error
-      );
-
-      throw error;
-
-    }
-
-  }
-
-  async createIdentity(
-    identity
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.createIdentity INPUT]",
-        identity
-      );
-
-      const result =
-        await db.query(
-          `
-          SELECT *
-          FROM create_user_identity(
-            $1,
-            $2,
-            $3,
-            $4,
-            $5
-          )
-          `,
-          [
-            identity.id,
-            identity.userId,
-            identity.provider,
-            identity.providerUserId,
-            identity.providerEmail
-          ]
-        );
-
-      console.log(
-        "[UserRepository.createIdentity RESULT]",
-        result.rows[0]
-      );
-
-      return result.rows[0];
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.createIdentity ERROR]"
-      );
-
-      console.error(error);
-
-      throw error;
-
-    }
-
-  }
-
-  async updateLastLogin(
-    userId
-  ) {
-
-    try {
-
-      console.log(
-        "[UserRepository.updateLastLogin]",
-        userId
-      );
-
-      await db.query(
-        `
-        SELECT update_last_login(
-          $1
-        )
-        `,
+      const result = await db.query(
+        'SELECT * FROM users WHERE id = ? LIMIT 1',
         [userId]
       );
-
-      console.log(
-        "[UserRepository.updateLastLogin SUCCESS]"
-      );
-
-    }
-    catch (error) {
-
-      console.error(
-        "[UserRepository.updateLastLogin ERROR]"
-      );
-
-      console.error(error);
-
+      return result.rows[0];
+    } catch (error) {
+      console.error('[UserRepository.findById ERROR]', error);
       throw error;
-
     }
+  }
 
+  async findByEmail(email) {
+    try {
+      const result = await db.query(
+        'SELECT * FROM users WHERE email = ? LIMIT 1',
+        [email]
+      );
+      return result.rows[0];
+    } catch (error) {
+      console.error('[UserRepository.findByEmail ERROR]', error);
+      throw error;
+    }
+  }
+
+  async findByIdentityHash(identityHash) {
+    try {
+      const result = await db.query(
+        'SELECT * FROM users WHERE identity_hash = ? LIMIT 1',
+        [identityHash]
+      );
+      return result.rows[0];
+    } catch (error) {
+      console.error('[UserRepository.findByIdentityHash ERROR]', error);
+      throw error;
+    }
+  }
+
+  async findIdentity(provider, providerUserId) {
+    try {
+      const result = await db.query(
+        'SELECT * FROM user_identities WHERE provider = ? AND provider_user_id = ? LIMIT 1',
+        [provider, providerUserId]
+      );
+      return result.rows[0];
+    } catch (error) {
+      console.error('[UserRepository.findIdentity ERROR]', error);
+      throw error;
+    }
+  }
+
+  async createUser(user) {
+    try {
+      await db.query(
+        'INSERT INTO users (id, email, display_name, role, identity_hash) VALUES (?, ?, ?, ?, ?)',
+        [user.id, user.email, user.displayName, user.role, user.identityHash]
+      );
+      return this.findById(user.id);
+    } catch (error) {
+      console.error('[UserRepository.createUser ERROR]', error);
+      throw error;
+    }
+  }
+
+  async createIdentity(identity) {
+    try {
+      await db.query(
+        'INSERT INTO user_identities (id, user_id, provider, provider_user_id, provider_email) VALUES (?, ?, ?, ?, ?)',
+        [identity.id, identity.userId, identity.provider, identity.providerUserId, identity.providerEmail]
+      );
+      const result = await db.query(
+        'SELECT * FROM user_identities WHERE id = ? LIMIT 1',
+        [identity.id]
+      );
+      return result.rows[0];
+    } catch (error) {
+      console.error('[UserRepository.createIdentity ERROR]', error);
+      throw error;
+    }
+  }
+
+  async updateLastLogin(userId) {
+    try {
+      await db.query(
+        'UPDATE users SET last_login = NOW() WHERE id = ?',
+        [userId]
+      );
+    } catch (error) {
+      console.error('[UserRepository.updateLastLogin ERROR]', error);
+      throw error;
+    }
   }
 
 }
 
-module.exports =
-  new UserRepository();
+module.exports = new UserRepository();
