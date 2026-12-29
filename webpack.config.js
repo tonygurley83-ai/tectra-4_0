@@ -78,7 +78,7 @@ module.exports = {
         ],
 
         target:
-          "http://tectera.org",
+          "http://tectera.org:8080",
           //"http://localhost:8080",
 
         secure: false,
@@ -97,7 +97,8 @@ module.exports = {
         ],
 
         target:
-          "http://localhost:6700",
+          "http://tectera.org:6700",
+          //"http://localhost:6700",
 
         secure: false,
 
