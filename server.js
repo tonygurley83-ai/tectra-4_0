@@ -180,6 +180,18 @@ app.get('*', (req, res, next) => {
   }
 });
 
+// ─── Global error handler ────────────────────────────────────────────────────
+// Must be registered after all routes. Catches any error passed to next(err)
+// and returns JSON instead of Express's default HTML 500 page.
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, _next) => {
+  const status = err.status || err.statusCode || 500;
+  const message = err.message || 'Internal Server Error';
+  console.error('[ERROR]', status, req.method, req.path, message);
+  res.status(status).json({ error: message });
+});
+
 // ─── Start ────────────────────────────────────────────────────────────────────
 
 app.listen(PORT, () => {
