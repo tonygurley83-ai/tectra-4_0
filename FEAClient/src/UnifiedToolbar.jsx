@@ -139,6 +139,15 @@ const icons = {
   render: (
     <Icon d={["M4 19L12 4l8 15H4z", "M7 14h10", "M9.5 9h5"]} />
   ),
+  delaunay: (
+    <Icon
+      d={[
+        "M12 3L3 19h18L12 3z",
+        "M3 19l9-8 9 8",
+        "M7 13l5-4 5 4"
+      ]}
+    />
+  ),
   clearRender: (
     <Icon d={["M4 19L12 4l8 15H4z", "M8 12l8 4", "M16 12l-8 4"]} />
   ),
@@ -230,6 +239,7 @@ export default function UnifiedToolbar({
   onFinishShape,
   onCancelDraft,
   onRenderMesh,
+  onRenderDelaunay,
   onClearRender,
   onClearStage,
   onUndo,
@@ -311,9 +321,16 @@ export default function UnifiedToolbar({
 
       <ToolbarButton
         icon={icons.render}
-        label="Render Triangle Mesh"
+        label="Render Triangle Mesh (earcut)"
         onClick={onRenderMesh}
         disabled={!onRenderMesh || polygonCount === 0}
+      />
+
+      <ToolbarButton
+        icon={icons.delaunay}
+        label="Render Delaunay Triangulation"
+        onClick={onRenderDelaunay}
+        disabled={!onRenderDelaunay || polygonCount === 0}
       />
 
       <ToolbarButton

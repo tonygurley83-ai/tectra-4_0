@@ -852,6 +852,10 @@ function MasterManager() {
     eventBus.publish({ type: "STAGE_RENDER_MESH" });
   }, []);
 
+  const renderDelaunayMesh = useCallback(() => {
+    eventBus.publish({ type: "STAGE_RENDER_DELAUNAY" });
+  }, []);
+
   const clearRenderedMesh = useCallback(() => {
     eventBus.publish({ type: "STAGE_CLEAR_RENDER" });
   }, []);
@@ -1024,6 +1028,7 @@ function MasterManager() {
             onFinishShape={finishStageShape}
             onCancelDraft={cancelStageDraft}
             onRenderMesh={renderStageMesh}
+            onRenderDelaunay={renderDelaunayMesh}
             onClearRender={clearRenderedMesh}
             onClearStage={clearCurrentStage}
             onUndo={undoCanvas}

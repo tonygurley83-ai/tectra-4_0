@@ -17,6 +17,7 @@ import {
 } from "react-konva";
 
 import earcut from "earcut";
+import { createDelaunayMesh } from "./delaunay";
 import eventBus from "./EventBus";
 import TruncatedOctaGrid from "./grid/TruncatedOctaGrid";
 
@@ -724,6 +725,28 @@ function StageTooler({
     });
   }
 
+  function renderDelaunayMesh() {
+    if (currentStage.polys.length === 0) {
+      return;
+    }
+
+    const mesh = createDelaunayMesh(currentStage);
+
+    if (mesh.elements.length === 0) {
+      console.warn(
+        "Delaunay triangulation produced no elements. Check polygon validity."
+      );
+      return;
+    }
+
+    commitCanvas({
+      renderedStage: {
+        ...renderedStage,
+        mesh
+      }
+    });
+  }
+
   function clearRenderedMesh() {
     commitCanvas({
       renderedStage: {
@@ -859,6 +882,10 @@ function StageTooler({
 
       eventBus.subscribe("STAGE_RENDER_MESH", () => {
         renderMesh();
+      }),
+
+      eventBus.subscribe("STAGE_RENDER_DELAUNAY", () => {
+        renderDelaunayMesh();
       }),
 
       eventBus.subscribe("STAGE_CLEAR_RENDER", () => {
