@@ -144,8 +144,28 @@ app.get('/health', (req, res) => {
 
 app.use(express.static(path.join(__dirname, 'dist')));
 
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+// Dynamic OG / Twitter Card injection — reads canvas/project name from DB
+// and injects page-specific meta tags before serving the SPA shell.
+const fs = require('fs');
+const { createMetaMiddleware } = require('./src/meta');
+const db = require('./FEAClientApiService/server/egg/postgres');
+
+let _htmlTemplate = null;
+function getHtmlTemplate() {
+  if (!_htmlTemplate) {
+    _htmlTemplate = fs.readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8');
+  }
+  return _htmlTemplate;
+}
+
+app.get('*', (req, res, next) => {
+  try {
+    const template = getHtmlTemplate();
+    createMetaMiddleware(template, db)(req, res, next);
+  } catch (err) {
+    console.error('[META] Template load error:', err.message);
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  }
 });
 
 // ─── Start ────────────────────────────────────────────────────────────────────
