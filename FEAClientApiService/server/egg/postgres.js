@@ -85,6 +85,21 @@ async function initDb() {
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    // ── Migrations: add columns that may be missing from tables created before
+    //    the column was introduced. ALTER TABLE ... ADD COLUMN IF NOT EXISTS is
+    //    supported in MySQL 8.0+; on older versions we catch the duplicate-column
+    //    error (1060) and continue silently.
+    const migrations = [
+      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS scope VARCHAR(20) NOT NULL DEFAULT 'personal'",
+    ];
+    for (const sql of migrations) {
+      try {
+        await conn.query(sql);
+      } catch (err) {
+        if (err.errno !== 1060) throw err; // 1060 = Duplicate column name
+      }
+    }
+
     console.log('[DB] Tables ready');
   } finally {
     conn.release();
