@@ -113,6 +113,8 @@ app.get('/auth/debug', (req, res) => {
   res.json({ working: true, strategies: Object.keys(passport._strategies) });
 });
 
+
+
 // ─── API routes (projects, canvases, user) ────────────────────────────────────
 
 try {
