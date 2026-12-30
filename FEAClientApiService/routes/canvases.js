@@ -170,6 +170,12 @@ router.post(
           holes || []
         );
 
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
+
       res.status(201).json(
         result
       );
@@ -206,6 +212,12 @@ router.post(
           name,
           mesh
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.status(201).json(
         result
@@ -245,6 +257,12 @@ router.post(
           layerKind,
           layerData
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.status(201).json(
         result
@@ -304,10 +322,20 @@ router.delete(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const result =
         await CanvasService.deleteLayer(
+          userId,
           req.params.layer_id
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         result
@@ -330,6 +358,9 @@ router.post(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const {
         targetLayerId,
         sourceLayerId
@@ -337,9 +368,16 @@ router.post(
 
       const result =
         await CanvasService.mergeLayers(
+          userId,
           targetLayerId,
           sourceLayerId
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         result
@@ -362,10 +400,20 @@ router.post(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const result =
         await CanvasService.flattenLayers(
+          userId,
           req.params.canvas_id
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         result

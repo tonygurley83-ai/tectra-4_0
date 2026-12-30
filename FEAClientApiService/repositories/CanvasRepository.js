@@ -166,6 +166,9 @@ async function getLayers(userId, canvasId) {
 }
 
 async function createLayer(canvasId, userId, name, layerKind, layerData) {
+  // Verify the requesting user can access this canvas before inserting a layer
+  const canvas = await findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
   const id = uuidv4();
   await db.query(
     'INSERT INTO layers (id, canvas_id, owner_id, name, layer_kind, layer_data) VALUES (?, ?, ?, ?, ?, ?)',
@@ -194,6 +197,9 @@ async function updateLayer(userId, layerId, layerData) {
 }
 
 async function saveCurrentStage(canvasId, userId, name, polys, holes) {
+  // Verify the requesting user can access this canvas
+  const canvas = await findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
   // Store current stage as a 'poly' layer
   const id = uuidv4();
   const layerData = { polys, holes, renderType: 'triangle' };
@@ -206,6 +212,9 @@ async function saveCurrentStage(canvasId, userId, name, polys, holes) {
 }
 
 async function saveRenderedLayer(canvasId, userId, name, mesh) {
+  // Verify the requesting user can access this canvas
+  const canvas = await findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
   const id = uuidv4();
   const layerData = { mesh };
   await db.query(
@@ -214,6 +223,81 @@ async function saveRenderedLayer(canvasId, userId, name, mesh) {
   );
   const result = await db.query('SELECT * FROM layers WHERE id = ?', [id]);
   return result?.rows?.[0] ?? null;
+}
+
+async function deleteLayer(userId, layerId) {
+  // Verify the requesting user owns the canvas this layer belongs to
+  const layerRow = await db.query(
+    'SELECT canvas_id FROM layers WHERE id = ?',
+    [layerId]
+  );
+  const layer = layerRow?.rows?.[0];
+  if (!layer) return null;
+  const canvas = await findById(userId, layer.canvas_id);
+  if (!canvas) return null; // caller should treat null as 403/404
+  await db.query('DELETE FROM layers WHERE id = ?', [layerId]);
+  return true;
+}
+
+async function mergeLayers(userId, targetLayerId, sourceLayerId) {
+  // Verify the requesting user owns the canvas both layers belong to
+  const [targetRow, sourceRow] = await Promise.all([
+    db.query('SELECT canvas_id, layer_data FROM layers WHERE id = ?', [targetLayerId]),
+    db.query('SELECT canvas_id, layer_data FROM layers WHERE id = ?', [sourceLayerId]),
+  ]);
+  const target = targetRow?.rows?.[0];
+  const source = sourceRow?.rows?.[0];
+  if (!target || !source) return null;
+  if (target.canvas_id !== source.canvas_id) return null;
+  const canvas = await findById(userId, target.canvas_id);
+  if (!canvas) return null; // caller should treat null as 403/404
+  // Merge source layer_data into target (shallow merge of top-level keys)
+  const targetData = typeof target.layer_data === 'string'
+    ? JSON.parse(target.layer_data)
+    : (target.layer_data ?? {});
+  const sourceData = typeof source.layer_data === 'string'
+    ? JSON.parse(source.layer_data)
+    : (source.layer_data ?? {});
+  const merged = Object.assign({}, targetData, sourceData);
+  await db.query(
+    'UPDATE layers SET layer_data = ? WHERE id = ?',
+    [JSON.stringify(merged), targetLayerId]
+  );
+  await db.query('DELETE FROM layers WHERE id = ?', [sourceLayerId]);
+  const result = await db.query('SELECT * FROM layers WHERE id = ?', [targetLayerId]);
+  return result?.rows?.[0] ?? null;
+}
+
+async function flattenLayers(userId, canvasId) {
+  // Verify the requesting user can access this canvas
+  const canvas = await findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
+  const layersResult = await db.query(
+    'SELECT * FROM layers WHERE canvas_id = ? ORDER BY created_at ASC',
+    [canvasId]
+  );
+  const layers = layersResult?.rows ?? [];
+  if (layers.length === 0) return [];
+  // Merge all layer_data into the first layer, delete the rest
+  const base = layers[0];
+  let merged = typeof base.layer_data === 'string'
+    ? JSON.parse(base.layer_data)
+    : (base.layer_data ?? {});
+  for (let i = 1; i < layers.length; i++) {
+    const ld = typeof layers[i].layer_data === 'string'
+      ? JSON.parse(layers[i].layer_data)
+      : (layers[i].layer_data ?? {});
+    merged = Object.assign({}, merged, ld);
+  }
+  await db.query(
+    'UPDATE layers SET layer_data = ? WHERE id = ?',
+    [JSON.stringify(merged), base.id]
+  );
+  for (let i = 1; i < layers.length; i++) {
+    await db.query('DELETE FROM layers WHERE id = ?', [layers[i].id]);
+  }
+  const result = await db.query('SELECT * FROM layers WHERE id = ?', [base.id]);
+  return result?.rows ?? [];
 }
 
 module.exports = {
@@ -234,4 +318,7 @@ module.exports = {
   updateLayer,
   saveCurrentStage,
   saveRenderedLayer,
+  deleteLayer,
+  mergeLayers,
+  flattenLayers,
 };

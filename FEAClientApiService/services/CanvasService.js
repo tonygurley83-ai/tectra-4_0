@@ -281,10 +281,15 @@ async function updateCanvas(
 }
 
 async function shareCanvas(
+  userId,
   canvasId,
   targetUserId,
   permission
 ) {
+  // Only the canvas owner may share it
+  const canvas = await repository.findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
+  if (canvas.owner_id !== userId) return null;
   return repository.share(
     canvasId,
     targetUserId,
@@ -396,6 +401,7 @@ async function updateLayer(
 }
 
 async function deleteLayer(
+  userId,
   layerId
 ) {
   if (!layerId) {
@@ -404,7 +410,14 @@ async function deleteLayer(
     );
   }
 
+  if (!userId) {
+    throw new Error(
+      "User ID required"
+    );
+  }
+
   return repository.deleteLayer(
+    userId,
     layerId
   );
 }
@@ -488,6 +501,7 @@ async function saveRenderedLayer(
  */
 
 async function mergeLayers(
+  userId,
   targetLayerId,
   sourceLayerId
 ) {
@@ -503,13 +517,21 @@ async function mergeLayers(
     );
   }
 
+  if (!userId) {
+    throw new Error(
+      "User ID required"
+    );
+  }
+
   return repository.mergeLayers(
+    userId,
     targetLayerId,
     sourceLayerId
   );
 }
 
 async function flattenLayers(
+  userId,
   canvasId
 ) {
   if (!canvasId) {
@@ -518,7 +540,14 @@ async function flattenLayers(
     );
   }
 
+  if (!userId) {
+    throw new Error(
+      "User ID required"
+    );
+  }
+
   return repository.flattenLayers(
+    userId,
     canvasId
   );
 }
