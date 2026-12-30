@@ -86,20 +86,22 @@ async function initDb() {
       )
     `);
     // ── Migrations: add columns that may be missing from tables created before
-    //    the column was introduced. ALTER TABLE ... ADD COLUMN IF NOT EXISTS is
-    //    supported in MySQL 8.0+; on older versions we catch the duplicate-column
-    //    error (1060) and continue silently.
-    const migrations = [
-      // canvases columns added after the table was first created in production
-      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS canvas_data JSON",
-      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS scope VARCHAR(20) NOT NULL DEFAULT 'personal'",
-      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS current_version INT NOT NULL DEFAULT 1",
+    //    the column was introduced. We check INFORMATION_SCHEMA first so this
+    //    works on MySQL versions that don't support ADD COLUMN IF NOT EXISTS.
+    const colMigrations = [
+      { table: 'canvases', column: 'canvas_data',      ddl: 'ALTER TABLE canvases ADD COLUMN canvas_data JSON' },
+      { table: 'canvases', column: 'scope',            ddl: "ALTER TABLE canvases ADD COLUMN scope VARCHAR(20) NOT NULL DEFAULT 'personal'" },
+      { table: 'canvases', column: 'current_version',  ddl: 'ALTER TABLE canvases ADD COLUMN current_version INT NOT NULL DEFAULT 1' },
     ];
-    for (const sql of migrations) {
-      try {
-        await conn.query(sql);
-      } catch (err) {
-        if (err.errno !== 1060) throw err; // 1060 = Duplicate column name
+    for (const { table, column, ddl } of colMigrations) {
+      const [rows] = await conn.query(
+        `SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [table, column]
+      );
+      if (!rows.length) {
+        await conn.query(ddl);
+        console.log(`[DB] Migration: added ${table}.${column}`);
       }
     }
 
