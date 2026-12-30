@@ -90,7 +90,10 @@ async function initDb() {
     //    supported in MySQL 8.0+; on older versions we catch the duplicate-column
     //    error (1060) and continue silently.
     const migrations = [
+      // canvases columns added after the table was first created in production
+      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS canvas_data JSON",
       "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS scope VARCHAR(20) NOT NULL DEFAULT 'personal'",
+      "ALTER TABLE canvases ADD COLUMN IF NOT EXISTS current_version INT NOT NULL DEFAULT 1",
     ];
     for (const sql of migrations) {
       try {
