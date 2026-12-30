@@ -181,8 +181,16 @@ async function createCanvas(
 }
 
 async function getProjectCanvases(
+  userId,
   projectId
 ) {
+  // Verify the requesting user owns the project before listing its canvases
+  const db = require('../server/egg/postgres');
+  const projectRow = await db.query(
+    'SELECT id FROM projects WHERE id = ? AND owner_id = ?',
+    [projectId, userId]
+  );
+  if (!projectRow?.rows?.[0]) return null; // caller treats null as 403/404
   return repository.findByProject(
     projectId
   );
@@ -209,6 +217,7 @@ async function getCanvasById(
   canvasId
 ) {
   return repository.findById(
+    userId,
     canvasId
   );
 }
@@ -298,6 +307,7 @@ async function deleteCanvas(
  */
 
 async function getLayers(
+  userId,
   canvasId
 ) {
   if (!canvasId) {
@@ -306,7 +316,14 @@ async function getLayers(
     );
   }
 
+  if (!userId) {
+    throw new Error(
+      "User ID required"
+    );
+  }
+
   return repository.getLayers(
+    userId,
     canvasId
   );
 }
@@ -355,6 +372,7 @@ async function createLayer(
 }
 
 async function updateLayer(
+  userId,
   layerId,
   layerData
 ) {
@@ -364,7 +382,14 @@ async function updateLayer(
     );
   }
 
+  if (!userId) {
+    throw new Error(
+      "User ID required"
+    );
+  }
+
   return repository.updateLayer(
+    userId,
     layerId,
     layerData || {}
   );

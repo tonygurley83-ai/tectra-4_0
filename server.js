@@ -140,7 +140,19 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, service: 'tectera', timestamp: new Date().toISOString() });
 });
 
+// ─── OG image ─────────────────────────────────────────────────────────────────
+// Serves /og-image.png for social share previews.
+// All major crawlers (Slack, LinkedIn, Twitter/X, Facebook) follow 301 redirects
+// for og:image, so a permanent redirect to the managed asset slot is sufficient.
+// The route is registered before express.static so it takes priority.
+
 // ─── Serve React app ──────────────────────────────────────────────────────────
+
+// /og-image.png — permanent redirect to the managed asset slot.
+// Registered before express.static so it always resolves even if no file exists in dist/.
+app.get('/og-image.png', (_req, res) => {
+  res.redirect(301, '/airo-assets/images/og-image');
+});
 
 app.use(express.static(path.join(__dirname, 'dist')));
 

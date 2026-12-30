@@ -61,16 +61,26 @@ async function findShared(userId) {
   return result?.rows ?? [];
 }
 
-async function findById(canvasId) {
+async function findById(userId, canvasId) {
+  // Returns the canvas only if the requesting user owns it or has a share link
   const result = await db.query(
-    'SELECT * FROM canvases WHERE id = ?',
-    [canvasId]
+    `SELECT c.* FROM canvases c
+     WHERE c.id = ?
+       AND (
+         c.owner_id = ?
+         OR EXISTS (
+           SELECT 1 FROM canvas_share_links csl
+           WHERE csl.canvas_id = c.id
+             AND csl.target_user_id = ?
+         )
+       )`,
+    [canvasId, userId, userId]
   );
   return result?.rows?.[0] ?? null;
 }
 
 async function findAccessibleById(userId, canvasId) {
-  return findById(canvasId);
+  return findById(userId, canvasId);
 }
 
 async function update(userId, canvasId, data) {
@@ -137,12 +147,17 @@ async function remove(userId, canvasId) {
     'DELETE FROM canvases WHERE id = ? AND owner_id = ?',
     [canvasId, userId]
   );
-  return (result?.rowCount ?? 0) > 0;
+  // mysql2 DELETE returns ResultSetHeader in rows[0]; affectedRows is the reliable signal
+  const header = result?.rows?.[0];
+  return (header?.affectedRows ?? result?.rowCount ?? 0) > 0;
 }
 
 // ─── Layers ─────────────────────────────────────────────────────────────────
 
-async function getLayers(canvasId) {
+async function getLayers(userId, canvasId) {
+  // Verify the requesting user can access this canvas before returning layers
+  const canvas = await findById(userId, canvasId);
+  if (!canvas) return null; // caller should treat null as 403/404
   const result = await db.query(
     'SELECT * FROM layers WHERE canvas_id = ? ORDER BY created_at ASC',
     [canvasId]
@@ -160,7 +175,16 @@ async function createLayer(canvasId, userId, name, layerKind, layerData) {
   return result?.rows?.[0] ?? null;
 }
 
-async function updateLayer(layerId, layerData) {
+async function updateLayer(userId, layerId, layerData) {
+  // Verify the requesting user owns the canvas this layer belongs to
+  const layerRow = await db.query(
+    'SELECT canvas_id FROM layers WHERE id = ?',
+    [layerId]
+  );
+  const layer = layerRow?.rows?.[0];
+  if (!layer) return null;
+  const canvas = await findById(userId, layer.canvas_id);
+  if (!canvas) return null; // caller should treat null as 403/404
   await db.query(
     'UPDATE layers SET layer_data = ? WHERE id = ?',
     [JSON.stringify(layerData ?? {}), layerId]

@@ -73,10 +73,20 @@ router.get(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const canvases =
         await CanvasService.getProjectCanvases(
+          userId,
           req.params.projectId
         );
+
+      if (canvases === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         canvases || []
@@ -106,10 +116,20 @@ router.get(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const layers =
         await CanvasService.getLayers(
+          userId,
           req.params.canvas_id
         );
+
+      if (layers === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         layers || []
@@ -247,11 +267,21 @@ router.put(
   async (req, res, next) => {
     try {
 
+      const userId =
+        getAuthUserId(req);
+
       const result =
         await CanvasService.updateLayer(
+          userId,
           req.params.layer_id,
           req.body.layerData
         );
+
+      if (result === null) {
+        return res.status(403).json({
+          error: "Access denied"
+        });
+      }
 
       res.json(
         result
