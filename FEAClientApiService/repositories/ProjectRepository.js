@@ -1,84 +1,52 @@
-const db = require("../server/egg/postgres");
+const db = require('../server/egg/postgres');
 
-async function create(userId, name) {
-  const result = await db.query(
-    `
-    SELECT *
-    FROM create_project(
-      $1::uuid,
-      $2
-    )
-    `,
-    [userId, name]
+async function create(userId, name, projectId) {
+  await db.query(
+    'INSERT INTO projects (id, name, owner_id) VALUES (?, ?, ?)',
+    [projectId, name, userId]
   );
-
+  const result = await db.query(
+    'SELECT * FROM projects WHERE id = ?',
+    [projectId]
+  );
   return result?.rows?.[0] ?? null;
 }
 
 async function findAll(userId) {
   const result = await db.query(
-    `
-    SELECT *
-    FROM get_projects(
-      $1::uuid
-    )
-    `,
+    'SELECT * FROM projects WHERE owner_id = ? ORDER BY created_at DESC',
     [userId]
   );
-
   return result?.rows ?? [];
 }
 
-async function findById(
-  userId,
-  projectId
-) {
+async function findById(userId, projectId) {
   const result = await db.query(
-    `
-    SELECT *
-    FROM public.get_project(
-      $1::uuid,
-      $2::uuid
-    )
-    `,
-    [
-      userId,
-      projectId
-    ]
+    'SELECT * FROM projects WHERE id = ? AND owner_id = ?',
+    [projectId, userId]
   );
-
   return result?.rows?.[0] ?? null;
 }
 
 async function update(userId, projectId, data) {
-  const result = await db.query(
-    `
-    SELECT *
-    FROM update_project(
-      $1::uuid,
-      $2::uuid,
-      $3
-    )
-    `,
-    [userId, projectId, data.name]
+  await db.query(
+    'UPDATE projects SET name = ? WHERE id = ? AND owner_id = ?',
+    [data.name, projectId, userId]
   );
-
+  const result = await db.query(
+    'SELECT * FROM projects WHERE id = ? AND owner_id = ?',
+    [projectId, userId]
+  );
   return result?.rows?.[0] ?? null;
 }
 
 async function remove(userId, projectId) {
   const result = await db.query(
-    `
-    SELECT
-      delete_project(
-        $1::uuid,
-        $2::uuid
-      ) AS deleted
-    `,
-    [userId, projectId]
+    'DELETE FROM projects WHERE id = ? AND owner_id = ?',
+    [projectId, userId]
   );
-
-  return Boolean(result?.rows?.[0]?.deleted);
+  return (result?.rows?.[0]?.affectedRows ?? 0) > 0 ||
+    (result?.rowCount ?? 0) > 0;
 }
 
 module.exports = {
@@ -86,5 +54,5 @@ module.exports = {
   findAll,
   findById,
   update,
-  delete: remove
+  delete: remove,
 };

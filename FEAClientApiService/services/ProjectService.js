@@ -1,11 +1,11 @@
 const repository = require("../repositories/ProjectRepository");
 
-async function createProject(userId, name) {
+async function createProject(userId, name, projectId) {
   if (!name?.trim()) {
     throw new Error("Project name required");
   }
 
-  return repository.create(userId, name.trim());
+  return repository.create(userId, name.trim(), projectId);
 }
 
 async function getProjects(userId) {
