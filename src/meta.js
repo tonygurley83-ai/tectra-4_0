@@ -8,15 +8,15 @@
  * Strategy:
  *  - /canvas/:id  → fetch canvas name + owner from DB, inject canvas-specific tags
  *  - /project/:id → fetch project name from DB, inject project-specific tags
- *  - everything else → use the default Tectra tags
+ *  - everything else → use the default Tectera tags
  */
 
 'use strict';
 
 const BASE_URL  = 'https://tectera.org';
 const OG_IMAGE  = BASE_URL + '/og-image.png';
-const SITE_NAME = 'Tectra';
-const DEFAULT_TITLE = 'Tectra — Finite Element Analysis Platform';
+const SITE_NAME = 'Tectera';
+const DEFAULT_TITLE = 'Tectera — Finite Element Analysis Platform';
 const DEFAULT_DESC  =
   'Collaborative FEA platform for engineers. Create projects, build canvases, ' +
   'and run structural simulations in your browser.';
@@ -52,8 +52,8 @@ function buildMetaTags({ title, description, url, image }) {
     '  <!-- Primary SEO -->',
     '  <title>' + escHtml(title) + '</title>',
     '  <meta name="description" content="' + escAttr(description) + '">',
-    '  <meta name="keywords" content="finite element analysis, FEA, structural simulation, engineering, CAE, mesh, canvas, Tectra">',
-    '  <meta name="author" content="Tectra">',
+    '  <meta name="keywords" content="finite element analysis, FEA, structural simulation, engineering, CAE, mesh, canvas, Tectera">',
+    '  <meta name="author" content="Tectera">',
     '  <meta name="robots" content="index, follow">',
     '  <link rel="canonical" href="' + escAttr(url) + '">',
     '',
@@ -78,13 +78,13 @@ function buildMetaTags({ title, description, url, image }) {
     '  {',
     '    "@context": "https://schema.org",',
     '    "@type": "WebApplication",',
-    '    "name": "Tectra",',
+    '    "name": "Tectera",',
     '    "url": "https://tectera.org",',
     '    "description": "' + escJson(DEFAULT_DESC) + '",',
     '    "applicationCategory": "EngineeringApplication",',
     '    "operatingSystem": "Web",',
     '    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },',
-    '    "author": { "@type": "Organization", "name": "Tectra", "url": "https://tectera.org" }',
+    '    "author": { "@type": "Organization", "name": "Tectera", "url": "https://tectera.org" }',
     '  }',
     '  <\/script>',
   ].join('\n');
@@ -111,11 +111,11 @@ async function resolvePageMeta(pathname, db) {
       );
       const row = result && result.rows && result.rows[0];
       if (row) {
-        const title = row.canvas_name + ' — Tectra Canvas';
+        const title = row.canvas_name + ' — Tectera Canvas';
         const description =
           'View the "' + row.canvas_name + '" FEA canvas' +
           (row.owner_name ? ' by ' + row.owner_name : '') +
-          ' on Tectra.';
+          ' on Tectera.';
         return { title: title, description: description, url: BASE_URL + pathname };
       }
     } catch (_) { /* DB unavailable — fall through */ }
@@ -134,11 +134,11 @@ async function resolvePageMeta(pathname, db) {
       );
       const row = result && result.rows && result.rows[0];
       if (row) {
-        const title = row.project_name + ' — Tectra Project';
+        const title = row.project_name + ' — Tectera Project';
         const description =
           'Explore the "' + row.project_name + '" FEA project' +
           (row.owner_name ? ' by ' + row.owner_name : '') +
-          ' on Tectra.';
+          ' on Tectera.';
         return { title: title, description: description, url: BASE_URL + pathname };
       }
     } catch (_) { /* DB unavailable — fall through */ }
