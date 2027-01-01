@@ -9,10 +9,12 @@ const VIEW_MODES = [
 ];
 
 const EXPORT_FORMATS = [
-  { id: "json", label: "JSON (canvas data)" },
-  { id: "csv-nodes", label: "CSV — Nodes" },
-  { id: "csv-elements", label: "CSV — Elements" },
-  { id: "svg", label: "SVG (geometry)" }
+  { id: "json", label: "Canvas — JSON" },
+  { id: "csv-nodes", label: "Canvas — CSV Nodes" },
+  { id: "csv-elements", label: "Canvas — CSV Elements" },
+  { id: "svg", label: "Canvas — SVG" },
+  { id: "project-json", label: "Project — JSON bundle" },
+  { id: "layers-json", label: "Layers — JSON" }
 ];
 
 function downloadText(filename, content, mimeType) {
@@ -23,13 +25,61 @@ function downloadText(filename, content, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-function exportCanvas(format, canvas) {
+function exportCanvas(format, canvas, project, layers) {
   if (!canvas) return;
   const name = (canvas.name ?? "canvas").replace(/\s+/g, "_");
   const mesh = canvas.renderedStage?.mesh ?? {};
   const nodes = mesh.nodes ?? [];
   const elements = mesh.elements ?? [];
   const polys = canvas.currentStage?.polys ?? [];
+
+  // ── Project-level export ────────────────────────────────────────────────────
+  if (format === "project-json") {
+    const projectName = (project?.name ?? "project").replace(/\s+/g, "_");
+    const bundle = {
+      exportedAt: new Date().toISOString(),
+      project: {
+        id: project?.id ?? null,
+        name: project?.name ?? null,
+        canvasIds: project?.canvasIds ?? []
+      },
+      canvas: {
+        id: canvas.id,
+        name: canvas.name,
+        version: canvas.version,
+        currentStage: canvas.currentStage,
+        renderedStage: canvas.renderedStage,
+        layers: canvas.layers ?? [],
+        savedLayers: canvas.savedLayers ?? []
+      }
+    };
+    downloadText(projectName + "_export.json", JSON.stringify(bundle, null, 2), "application/json");
+    return;
+  }
+
+  // ── Layer-level export ──────────────────────────────────────────────────────
+  if (format === "layers-json") {
+    const activeLayers = layers ?? canvas.layers ?? [];
+    const savedLayers = canvas.savedLayers ?? [];
+    const layerExport = activeLayers.map((layer) => {
+      const saved = savedLayers.find((sl) => sl.id === layer.id) ?? null;
+      return {
+        id: layer.id,
+        name: layer.name,
+        visible: layer.visible ?? true,
+        locked: layer.locked ?? false,
+        geometry: saved
+          ? {
+              polys: saved.polys ?? [],
+              holes: saved.holes ?? [],
+              annotations: saved.annotations ?? []
+            }
+          : null
+      };
+    });
+    downloadText(name + "_layers.json", JSON.stringify({ canvasName: canvas.name, exportedAt: new Date().toISOString(), layers: layerExport }, null, 2), "application/json");
+    return;
+  }
 
   if (format === "json") {
     downloadText(name + ".json", JSON.stringify({ name: canvas.name, version: canvas.version, currentStage: canvas.currentStage, renderedStage: canvas.renderedStage }, null, 2), "application/json");
@@ -265,7 +315,7 @@ function InteractiveView({ canvas }) {
 }
 
 // ── Main panel ─────────────────────────────────────────────────────────────────
-export default function ViewPanel({ canvas, selectedNode }) {
+export default function ViewPanel({ canvas, selectedNode, project, layers }) {
   const [viewMode, setViewMode] = useState("3d");
   const [exportFormat, setExportFormat] = useState("json");
 
@@ -350,7 +400,7 @@ export default function ViewPanel({ canvas, selectedNode }) {
         </select>
         <button
           className="vp-export-btn"
-          onClick={() => exportCanvas(exportFormat, canvas)}
+          onClick={() => exportCanvas(exportFormat, canvas, project, layers)}
           disabled={!canvas}
         >
           Download

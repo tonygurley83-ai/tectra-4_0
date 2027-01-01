@@ -1091,7 +1091,12 @@ function MasterManager() {
         </div>
       </div>
 
-      <ViewPanel canvas={canvas} selectedNode={selectedObject} />
+      <ViewPanel
+        canvas={canvas}
+        selectedNode={selectedObject}
+        project={project}
+        layers={canvas?.layers ?? []}
+      />
     </div>
   );
 }
