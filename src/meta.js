@@ -46,8 +46,9 @@ function escJson(s) {
 /**
  * Build a complete <head> inner block for a given page context.
  */
-function buildMetaTags({ title, description, url, image }) {
+function buildMetaTags({ title, description, url, image, ogType }) {
   image = image || OG_IMAGE;
+  ogType = ogType || 'website';
   return [
     '  <!-- Primary SEO -->',
     '  <title>' + escHtml(title) + '</title>',
@@ -58,7 +59,7 @@ function buildMetaTags({ title, description, url, image }) {
     '  <link rel="canonical" href="' + escAttr(url) + '">',
     '',
     '  <!-- Open Graph / Facebook -->',
-    '  <meta property="og:type" content="website">',
+    '  <meta property="og:type" content="' + escAttr(ogType) + '">',
     '  <meta property="og:url" content="' + escAttr(url) + '">',
     '  <meta property="og:title" content="' + escAttr(title) + '">',
     '  <meta property="og:description" content="' + escAttr(description) + '">',
@@ -116,7 +117,7 @@ async function resolvePageMeta(pathname, db) {
           'View the "' + row.canvas_name + '" FEA canvas' +
           (row.owner_name ? ' by ' + row.owner_name : '') +
           ' on Tectera.';
-        return { title: title, description: description, url: BASE_URL + pathname };
+        return { title: title, description: description, url: BASE_URL + pathname, ogType: 'article' };
       }
     } catch (_) { /* DB unavailable — fall through */ }
   }
@@ -139,7 +140,7 @@ async function resolvePageMeta(pathname, db) {
           'Explore the "' + row.project_name + '" FEA project' +
           (row.owner_name ? ' by ' + row.owner_name : '') +
           ' on Tectera.';
-        return { title: title, description: description, url: BASE_URL + pathname };
+        return { title: title, description: description, url: BASE_URL + pathname, ogType: 'article' };
       }
     } catch (_) { /* DB unavailable — fall through */ }
   }
@@ -174,8 +175,10 @@ function createMetaMiddleware(htmlTemplate, db) {
 
   const STATIC_LINKS = [
     '',
-    '  <!-- Favicon -->',
+    '  <!-- Favicon & app icons -->',
     '  <link rel="icon" type="image/x-icon" href="/favicon.ico">',
+    '  <link rel="apple-touch-icon" sizes="180x180" href="/og-image.png">',
+    '  <meta name="theme-color" content="#1E3A5F">',
     '  <link rel="stylesheet" href="/bundle.css">',
   ].join('\n');
 

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /canvas/
+Disallow: /project/
+Disallow: /auth/
+Disallow: /login-success
+
+Sitemap: https://tectera.org/sitemap.xml
