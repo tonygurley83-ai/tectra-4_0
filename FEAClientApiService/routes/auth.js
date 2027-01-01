@@ -14,20 +14,7 @@ const requireAuth =
  * HEALTH / DEBUG
  */
 
-router.get(
-  "/auth/debug",
-  (req, res) => {
-
-    res.json({
-      working: true,
-      strategies:
-        Object.keys(
-          passport._strategies
-        )
-    });
-
-  }
-);
+// /auth/debug removed — do not expose strategy names publicly
 
 router.get(
   "/auth/failure",
@@ -98,7 +85,7 @@ router.get(
       );
 
       res.redirect(
-        `http://localhost:5000/login-success?token=${token}`
+        `https://tectera.org/login-success?token=${token}`
       );
 
     }

@@ -7,7 +7,6 @@ function requireAuth(
   next
 ) {
 
-  console.log(req.headers)
   const authHeader =
     req.headers.authorization;
 

@@ -109,9 +109,7 @@ app.get('/auth/failure', (req, res) => {
   res.status(401).json({ success: false, message: 'Authentication failed' });
 });
 
-app.get('/auth/debug', (req, res) => {
-  res.json({ working: true, strategies: Object.keys(passport._strategies) });
-});
+// /auth/debug removed — do not expose strategy names publicly
 
 
 
