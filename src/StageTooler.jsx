@@ -377,6 +377,9 @@ function StageTooler({
   const activePolyRef = useRef([]);
   const activeHoleRef = useRef([]);
   const activePrimitiveRef = useRef(null);
+  // Tracks the timestamp of the last accepted click to suppress the second
+  // click of a double-click on browsers that don't reliably set event.detail.
+  const lastClickTimeRef = useRef(0);
 
   const [dimensions, setDimensions] = useState({
     width: 1,
@@ -797,9 +800,13 @@ function StageTooler({
       return;
     }
 
-    if (event.evt?.detail > 1) {
+    // Suppress the second click of a double-click (finish-polygon gesture).
+    // Use both event.detail and a 300 ms timestamp window for browser compatibility.
+    const now = Date.now();
+    if (event.evt?.detail > 1 || now - lastClickTimeRef.current < 300) {
       return;
     }
+    lastClickTimeRef.current = now;
 
     const point = getPointer();
 
