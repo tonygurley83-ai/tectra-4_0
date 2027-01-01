@@ -18,7 +18,7 @@ import LoginPage from "./LoginPage";
 import FEAMain from "../FEAClient/src/FEAMain";
 import UnifiedToolbar from "../FEAClient/src/UnifiedToolbar";
 import LayersPanel from "../FEAClient/src/LayersPanel";
-import PropertiesPanel from "../FEAClient/src/PropertiesPanel";
+import ViewPanel from "../FEAClient/src/ViewPanel";
 import renderCanvas from "../FEAClient/src/CanvasRenderEngine";
 
 const AUTOSAVE_DELAY_MS = 5000;
@@ -346,7 +346,15 @@ function MasterManager() {
     [canvas?.currentStage?.holes, selectedNodeId]
   );
 
-  const selectedObject = selectedNode ?? selectedPolygon ?? selectedHole;
+  const selectedAnnotation = useMemo(
+    () =>
+      canvas?.currentStage?.annotations?.find(
+        (ann) => ann.id === selectedNodeId
+      ) ?? null,
+    [canvas?.currentStage?.annotations, selectedNodeId]
+  );
+
+  const selectedObject = selectedNode ?? selectedPolygon ?? selectedHole ?? selectedAnnotation;
 
   useEffect(() => {
     const unsubscribe = eventBus.subscribe(
@@ -1083,7 +1091,7 @@ function MasterManager() {
         </div>
       </div>
 
-      <PropertiesPanel selectedNode={selectedObject} />
+      <ViewPanel canvas={canvas} selectedNode={selectedObject} />
     </div>
   );
 }

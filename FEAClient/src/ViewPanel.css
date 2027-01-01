@@ -1,0 +1,24 @@
+/* ViewPanel.css */
+.vp { width: 260px; min-width: 260px; border-left: 1px solid #D1D5DB; background: #FAFAFA; display: flex; flex-direction: column; overflow: hidden; }
+.vp-tabs { border-bottom: 1px solid #E5E7EB; background: #F3F4F6; }
+.vp-tabs-row { display: flex; padding: 8px 8px 0; }
+.vp-tab { flex: 1; padding: 6px 4px; font-size: 12px; font-weight: 400; color: #6B7280; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; }
+.vp-tab--active { font-weight: 700; color: #1D4ED8; border-bottom-color: #1D4ED8; }
+.vp-canvas-area { padding: 10px 10px 6px; background: #1E293B; border-bottom: 1px solid #334155; }
+.vp-canvas-hint { margin-top: 6px; font-size: 11px; color: #94A3B8; text-align: center; }
+.vp-section { padding: 10px 14px; border-bottom: 1px solid #E5E7EB; }
+.vp-section-last { padding: 10px 14px; flex: 1; }
+.vp-label { font-size: 11px; font-weight: 700; color: #6B7280; margin-bottom: 6px; }
+.vp-stat-row { display: flex; justify-content: space-between; font-size: 13px; color: #374151; margin-bottom: 3px; }
+.vp-stat-val { font-weight: 600; color: #9CA3AF; }
+.vp-stat-val--active { color: #059669; }
+.vp-empty { font-size: 13px; color: #9CA3AF; }
+.vp-sel-id { font-family: monospace; font-size: 11px; }
+.vp-sel-note { margin-top: 4px; }
+.vp-sel-note-text { margin-top: 2px; padding: 4px 6px; background: #FEF9C3; border-radius: 3px; font-size: 12px; color: #713F12; }
+.vp-sel-note-empty { color: #9CA3AF; font-style: italic; }
+.vp-sel-detail { font-size: 12px; color: #374151; }
+.vp-export-select { width: 100%; padding: 6px 8px; font-size: 13px; border: 1px solid #D1D5DB; border-radius: 4px; background: #FFFFFF; color: #374151; margin-bottom: 8px; cursor: pointer; }
+.vp-export-btn { width: 100%; padding: 7px 0; font-size: 13px; font-weight: 600; background: #1D4ED8; color: #FFFFFF; border: none; border-radius: 4px; cursor: pointer; }
+.vp-export-btn:disabled { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+.vp-node-hover { margin-top: 6px; font-size: 12px; color: #374151; background: #FEF3C7; border-radius: 4px; padding: 4px 8px; }

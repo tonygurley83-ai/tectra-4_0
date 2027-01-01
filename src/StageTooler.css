@@ -1,0 +1,17 @@
+/* StageTooler annotation edit overlay */
+.annotation-edit-overlay {
+  position: absolute;
+  padding: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1F2937;
+  background: #FEF08A;
+  border: 3px solid #2563EB;
+  border-radius: 4px;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+  z-index: 10;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}

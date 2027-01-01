@@ -1,5 +1,6 @@
 // src/StageTooler.jsx
 
+import "./StageTooler.css";
 import React, {
   useEffect,
   useRef,
@@ -384,6 +385,7 @@ function StageTooler({
   const [activePoly, setActivePoly] = useState([]);
   const [activeHole, setActiveHole] = useState([]);
   const [activePrimitive, setActivePrimitive] = useState(null);
+  const [editingAnnotationId, setEditingAnnotationId] = useState(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -423,6 +425,10 @@ function StageTooler({
     if (tool !== "rect" && tool !== "circle") {
       activePrimitiveRef.current = null;
       setActivePrimitive(null);
+    }
+
+    if (tool !== "select") {
+      setEditingAnnotationId(null);
     }
   }, [tool]);
 
@@ -997,8 +1003,32 @@ function StageTooler({
 
   function renderAnnotation(annotation) {
     const selected = selectedNodeId === annotation.id;
+    const isEditing = editingAnnotationId === annotation.id;
     const width = annotation.width ?? 220;
     const height = annotation.height ?? 120;
+
+    // While editing, render a transparent placeholder so the HTML overlay is visible
+    if (isEditing) {
+      return (
+        <Group
+          key={annotation.id}
+          x={annotation.x ?? 0}
+          y={annotation.y ?? 0}
+        >
+          <Rect
+            width={width}
+            height={height}
+            fill="#FEF08A"
+            cornerRadius={4}
+            stroke="#2563EB"
+            strokeWidth={3}
+            shadowColor="#000000"
+            shadowBlur={4}
+            shadowOpacity={0.12}
+          />
+        </Group>
+      );
+    }
 
     return (
       <Group
@@ -1008,6 +1038,12 @@ function StageTooler({
         draggable={tool === "select" && activeStage === "geometry"}
         onClick={(event) => selectObject(event, annotation.id)}
         onTap={(event) => selectObject(event, annotation.id)}
+        onDblClick={(event) => {
+          event.cancelBubble = true;
+          if (tool === "select") {
+            setEditingAnnotationId(annotation.id);
+          }
+        }}
         onDragStart={(event) => {
           event.cancelBubble = true;
           onNodeSelected?.(annotation.id);
@@ -1211,6 +1247,50 @@ function StageTooler({
           {renderDraftVertices(activeHole, "#DC2626", "hole-draft")}
         </Layer>
       </Stage>
+
+      {/* Editable annotation overlay — rendered as an HTML textarea over the canvas */}
+      {editingAnnotationId && (() => {
+        const ann = currentStage.annotations.find(
+          (a) => a.id === editingAnnotationId
+        );
+        if (!ann) return null;
+        const w = ann.width ?? 220;
+        const h = ann.height ?? 120;
+        return (
+          <textarea
+            key={editingAnnotationId}
+            autoFocus
+            className="annotation-edit-overlay"
+            defaultValue={ann.text ?? ""}
+            style={{
+              left: ann.x ?? 0,
+              top: ann.y ?? 0,
+              width: w,
+              height: h
+            }}
+            onBlur={(event) => {
+              const newText = event.target.value;
+              commitCurrentStage({
+                annotations: currentStage.annotations.map((item) =>
+                  item.id === editingAnnotationId
+                    ? { ...item, text: newText }
+                    : item
+                )
+              });
+              setEditingAnnotationId(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setEditingAnnotationId(null);
+              } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.target.blur();
+              }
+              // Prevent Delete/Backspace from bubbling to the stage delete handler
+              event.stopPropagation();
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }
