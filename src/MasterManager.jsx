@@ -28,6 +28,7 @@ const AUTOSAVE_STORAGE_KEY = "fea-autosave-enabled";
 const DEFAULT_CURRENT_STAGE = {
   polys: [],
   holes: [],
+  annotations: [],
   renderType: "triangle"
 };
 
@@ -58,6 +59,9 @@ function normalizeCurrentStage(currentStage) {
       : [],
     holes: Array.isArray(currentStage?.holes)
       ? currentStage.holes
+      : [],
+    annotations: Array.isArray(currentStage?.annotations)
+      ? currentStage.annotations
       : [],
     renderType:
       typeof currentStage?.renderType === "string"
