@@ -28,17 +28,32 @@
   <meta name="twitter:description" content="Collaborative FEA platform for engineers. Create projects, build canvases, and run structural simulations in your browser.">
   <meta name="twitter:image" content="https://tectera.org/og-image.png">
 
-  <!-- Structured Data: WebApplication -->
+  <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": "SoftwareApplication",
     "name": "Tectera",
     "url": "https://tectera.org",
-    "description": "Collaborative finite element analysis (FEA) platform for engineers. Create projects, build canvases, and run structural simulations in your browser.",
+    "description": "Browser-based finite element analysis (FEA) platform. Draw polygons, generate Delaunay or Earcut triangulation meshes, inspect 3D wireframes, and export results as JSON, CSV, or SVG — no installation required.",
     "applicationCategory": "EngineeringApplication",
+    "applicationSubCategory": "Finite Element Analysis",
     "operatingSystem": "Web",
-    "featureList": "Polygon geometry editor, Delaunay triangulation, Earcut mesh, Hole support, Annotation notes, JSON/CSV/SVG export, Project management",
+    "featureList": [
+      "Delaunay triangulation (Bowyer-Watson algorithm v5.0)",
+      "Earcut ear-clipping triangulation",
+      "Polygon geometry editor with vertex snapping",
+      "Hole support — subtract inner voids from mesh domain",
+      "Editable inline annotations on canvas",
+      "Layer management for geometry organization",
+      "Project management — group multiple canvases",
+      "3D wireframe viewer with auto-rotation",
+      "Navigable mesh view — scroll zoom and drag pan",
+      "Interactive node inspector — hover to see coordinates",
+      "Export: JSON, CSV nodes, CSV elements, SVG, Project JSON, Layers JSON",
+      "Google OAuth sign-in",
+      "Free to use — no installation required"
+    ],
     "screenshot": "https://tectera.org/og-image.png",
     "offers": {
       "@type": "Offer",

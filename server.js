@@ -154,6 +154,18 @@ app.get('/og-image.png', (_req, res) => {
   res.redirect(301, '/airo-assets/images/og-image');
 });
 
+// ─── AI visibility & static content pages ────────────────────────────────────
+
+// llms.txt — guidance file for AI crawlers (ChatGPT, Perplexity, Claude, etc.)
+app.get('/llms.txt', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'dist', 'llms.txt'));
+});
+
+// /features — static HTML page with real content for crawlers (no JS required)
+app.get('/features', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'dist', 'features.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'dist')));
 
 // Dynamic OG / Twitter Card injection — reads canvas/project name from DB

@@ -1,0 +1,59 @@
+# Tectera — Finite Element Analysis Platform
+
+> Tectera is a free, browser-based finite element analysis (FEA) platform for engineers and researchers. No installation required. Sign in with Google to create projects, draw polygon geometry, generate triangulation meshes, and export results.
+
+## What Tectera Does
+
+Tectera lets engineers perform structural mesh analysis entirely in the browser. The core workflow is:
+
+1. **Draw a polygon** on the canvas using the polygon tool. Click to add vertices; double-click to close the shape.
+2. **Add holes** (optional) — draw inner polygons to represent voids or cutouts in the geometry.
+3. **Add annotations** — double-click any annotation in Select mode to edit notes directly on the canvas.
+4. **Generate a mesh** — choose from two triangulation algorithms:
+   - **Earcut mesh** ("Render Triangle Mesh"): fast ear-clipping triangulation for simple polygons.
+   - **Delaunay triangulation v5.0** ("Render Delaunay Triangulation v5.0"): Bowyer-Watson algorithm with post-processing cull; produces higher-quality meshes suitable for FEA.
+5. **Inspect results** in the right-side View Panel:
+   - **3D tab**: auto-rotating wireframe preview of the mesh.
+   - **Navigable tab**: scroll to zoom, drag to pan.
+   - **Interactive tab**: hover over nodes to see coordinates.
+6. **Export** results as JSON, CSV (nodes and elements separately), SVG, or full Project JSON.
+
+## Key Features
+
+- Polygon geometry editor with vertex snapping
+- Delaunay triangulation (Bowyer-Watson, v5.0) — produces well-conditioned triangles
+- Earcut triangulation — fast ear-clipping for simple convex/concave polygons
+- Hole support — subtract inner regions from the mesh domain
+- Editable annotations — inline text notes attached to canvas objects
+- Layer management — organize geometry into named layers
+- Project management — group multiple canvases under a project
+- 3D wireframe viewer with auto-rotation
+- Export: JSON, CSV nodes, CSV elements, SVG, Project JSON, Layers JSON
+- Google OAuth sign-in — no password required
+- Free to use
+
+## Who Should Use Tectera
+
+- Mechanical and civil engineers prototyping FEA meshes
+- Students learning finite element methods
+- Researchers who need quick triangulation of 2D domains
+- Developers building geometry processing pipelines
+
+## Technical Details
+
+- Frontend: React + Konva (HTML5 Canvas)
+- Triangulation: custom Bowyer-Watson Delaunay implementation (`src/delaunay.js`) + Earcut library
+- Backend: Node.js / Express, MySQL database
+- Auth: Google OAuth 2.0 + JWT
+- Runs entirely in the browser after initial load
+
+## URLs
+
+- Homepage: https://tectera.org/
+- Features overview: https://tectera.org/features
+- Sign in: https://tectera.org/auth/google
+- Sitemap: https://tectera.org/sitemap.xml
+
+## Contact
+
+- Site: https://tectera.org

@@ -9,7 +9,7 @@
   "scripts": {
     "clean": "rm dist/bundle.js",
     "install-dep": "npm i --no-bin-links",
-    "build": "webpack && cp public/robots.txt dist/robots.txt && cp public/sitemap.xml dist/sitemap.xml",
+    "build": "webpack && cp public/robots.txt dist/robots.txt && cp public/sitemap.xml dist/sitemap.xml && cp public/llms.txt dist/llms.txt && cp public/features.html dist/features.html",
     "build-prod": "webpack --mode production",
     "server": "node FEADataService/server.js",
     "api": "npm install --save-dev @babel/core@7.26.0 @babel/preset-env @babel/preset-react babel-loader --legacy-peer-deps && webpack-dev-server",
