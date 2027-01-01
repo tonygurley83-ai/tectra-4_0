@@ -117,6 +117,15 @@ function normalizeCurrentStage(
         ? currentStage.holes
         : [],
 
+    // annotations must be preserved — omitting this field caused notes to
+    // be stripped every time a canvas was loaded from the database.
+    annotations:
+      Array.isArray(
+        currentStage?.annotations
+      )
+        ? currentStage.annotations
+        : [],
+
     renderType:
       typeof currentStage
         ?.renderType === "string"

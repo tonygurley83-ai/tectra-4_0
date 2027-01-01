@@ -566,11 +566,11 @@ function MasterManager() {
   }, []);
 
   const undoCanvas = useCallback(() => {
-    const previous = HistoryManager.undo(canvasRef.current);
-
-    if (!previous) {
+    if (!HistoryManager.canUndo()) {
       return;
     }
+
+    const previous = HistoryManager.undo(canvasRef.current);
 
     revisionRef.current += 1;
     canvasRef.current = previous;
@@ -582,11 +582,11 @@ function MasterManager() {
   }, []);
 
   const redoCanvas = useCallback(() => {
-    const next = HistoryManager.redo(canvasRef.current);
-
-    if (!next) {
+    if (!HistoryManager.canRedo()) {
       return;
     }
+
+    const next = HistoryManager.redo(canvasRef.current);
 
     revisionRef.current += 1;
     canvasRef.current = next;

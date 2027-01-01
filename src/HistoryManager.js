@@ -35,6 +35,19 @@ class HistoryManager {
 
     return this.redoStack.pop();
   }
+
+  clear() {
+    this.undoStack = [];
+    this.redoStack = [];
+  }
+
+  canUndo() {
+    return this.undoStack.length > 0;
+  }
+
+  canRedo() {
+    return this.redoStack.length > 0;
+  }
 }
 
 export default new HistoryManager();
