@@ -328,7 +328,7 @@ export default function UnifiedToolbar({
 
       <ToolbarButton
         icon={icons.delaunay}
-        label="Render Delaunay Triangulation"
+        label="Render Delaunay Triangulation v5.0"
         onClick={onRenderDelaunay}
         disabled={!onRenderDelaunay || polygonCount === 0}
       />
